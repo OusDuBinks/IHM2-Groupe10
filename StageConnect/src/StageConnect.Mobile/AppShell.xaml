@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:StageConnect.Mobile.Views"
+       x:Class="StageConnect.Mobile.AppShell"
+       Shell.FlyoutBehavior="Disabled">
+    <ShellContent Route="LoginPage" ContentTemplate="{DataTemplate views:LoginPage}" />
+    <TabBar>
+        <ShellContent Title="Offres" Route="FeedPage" ContentTemplate="{DataTemplate views:FeedPage}" />
+        <ShellContent Title="Profil CV" Route="ProfilePage" ContentTemplate="{DataTemplate views:ProfilePage}" />
+        <ShellContent Title="Chat RH" Route="ChatPage" ContentTemplate="{DataTemplate views:ChatPage}" />
+    </TabBar>
+</Shell>

@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StageConnect.Mobile.Views.OfferDetailPage"
+             Title="DÃ©tail de l'offre" BackgroundColor="#F8FAFC">
+    <Grid RowDefinitions="*,Auto" Padding="18">
+        <VerticalStackLayout Spacing="12">
+            <Label x:Name="TitreLabel" FontSize="20" FontAttributes="Bold" />
+            <Label x:Name="EntrepriseLabel" TextColor="#0EA5E9" FontAttributes="Bold" />
+            <Label x:Name="DescriptionLabel" />
+            <Frame x:Name="BottomSheetFrame" IsVisible="False" Padding="14" BackgroundColor="#F0F9FF">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Confirmation Candidature 1-Clic (Profil + CV PDF)" FontAttributes="Bold" />
+                    <Entry x:Name="MessageOptionnelEntry" Placeholder="Message court (optionnel)" BackgroundColor="White" HeightRequest="44" />
+                    <Button Text="Confirmer l'envoi" BackgroundColor="#10B981" TextColor="White" HeightRequest="48" Clicked="OnConfirmApplicationClicked" />
+                </VerticalStackLayout>
+            </Frame>
+            <Label x:Name="FeedbackBanner" IsVisible="False" BackgroundColor="#10B981" TextColor="White" Padding="12" />
+        </VerticalStackLayout>
+        <Button Grid.Row="1" x:Name="StickyPostulerBtn" Text="âš¡ Postuler (Profil + CV)" BackgroundColor="#0EA5E9" TextColor="White" HeightRequest="50" Clicked="OnOpenBottomSheetClicked" />
+    </Grid>
+</ContentPage>

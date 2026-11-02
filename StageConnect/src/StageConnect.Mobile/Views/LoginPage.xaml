@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StageConnect.Mobile.Views.LoginPage"
+             Title="Connexion Ã‰tudiant" BackgroundColor="#F8FAFC">
+    <VerticalStackLayout Spacing="16" Padding="28" VerticalOptions="Center">
+        <Label Text="StageConnect" FontSize="32" FontAttributes="Bold" TextColor="#0EA5E9" HorizontalOptions="Center" />
+        <Entry x:Name="EmailEntry" Text="thomas.dubois@etu.univ-grenoble-alpes.fr" HeightRequest="48" BackgroundColor="White" />
+        <Label x:Name="ErrorLabel" TextColor="#EF4444" IsVisible="False" />
+        <Entry x:Name="PasswordEntry" Text="MasterUGA2026!" IsPassword="True" HeightRequest="48" BackgroundColor="White" />
+        <Button Text="Se connecter" BackgroundColor="#0EA5E9" TextColor="White" HeightRequest="48" Clicked="OnLoginClicked" />
+    </VerticalStackLayout>
+</ContentPage>

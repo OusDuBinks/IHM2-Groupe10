@@ -1,0 +1,6 @@
+@StageConnect.API_HostAddress = http://localhost:5069
+
+GET {{StageConnect.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

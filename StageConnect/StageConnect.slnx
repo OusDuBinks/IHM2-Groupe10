@@ -1,0 +1,10 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StageConnect.API/StageConnect.API.csproj" />
+    <Project Path="src/StageConnect.Mobile/StageConnect.Mobile.csproj" />
+    <Project Path="src/StageConnect.Shared/StageConnect.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StageConnect.UnitTests/StageConnect.UnitTests.csproj" />
+  </Folder>
+</Solution>

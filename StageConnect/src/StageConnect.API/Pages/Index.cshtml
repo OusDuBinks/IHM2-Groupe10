@@ -1,0 +1,199 @@
+﻿@page
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <title>StageConnect â€” Portail Recruteur (ValÃ©rie Perrin)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <style>
+        :root { --primary: #0ea5e9; --dark: #0f172a; --bg: #f8fafc; --border: #e2e8f0; --success: #10b981; }
+        * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--dark); display: flex; height: 100vh; overflow: hidden; }
+        aside { width: 240px; background: var(--dark); color: white; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .nav-btn { background: transparent; color: #cbd5e1; border: none; padding: 12px; text-align: left; border-radius: 8px; cursor: pointer; }
+        .nav-btn.active, .nav-btn:hover { background: #1e293b; color: white; }
+        main { flex: 1; padding: 24px; overflow-y: auto; }
+        .btn-primary { background: var(--primary); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .kanban-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+        .kanban-col { background: #f1f5f9; border-radius: 10px; padding: 12px; min-height: 420px; }
+        .cand-card { background: white; border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; border-left: 4px solid var(--primary); }
+        .badge { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin: 2px; font-weight: 600; }
+        .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 40; }
+        .side-drawer { position: fixed; top: 0; right: -60%; width: 60%; height: 100vh; background: white; z-index: 50; transition: right 0.25s ease; display: flex; flex-direction: column; }
+        .side-drawer.open { right: 0; }
+        .drawer-body { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; padding: 20px; flex: 1; }
+        .pdf-viewer { background: #1e293b; color: white; border-radius: 8px; padding: 20px; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 60; align-items: center; justify-content: center; }
+        .modal-card { background: white; width: 580px; border-radius: 12px; padding: 24px; }
+        input, select, textarea { width: 100%; padding: 8px; margin: 6px 0 12px 0; border: 1px solid var(--border); border-radius: 6px; }
+        .toast { position: fixed; top: 20px; right: 20px; background: var(--success); color: white; padding: 12px 20px; border-radius: 8px; display: none; z-index: 100; }
+    </style>
+</head>
+<body>
+    <aside>
+        <h2 style="color:var(--primary);margin:0;">StageConnect RH</h2>
+        <small style="color:#94a3b8;">ValÃ©rie Perrin â€¢ ChargÃ©e RH</small>
+        <button class="nav-btn active" onclick="switchTab('kanban')">ðŸ“‹ Suivi & Kanban</button>
+        <button class="nav-btn" onclick="switchTab('chat')">ðŸ’¬ Messagerie & Entretiens</button>
+    </aside>
+    <main>
+        <div id="toast" class="toast">OpÃ©ration rÃ©ussie !</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h1 style="margin:0;font-size:1.4rem;">Pipeline des Candidatures â€” Stage DÃ©veloppeur .NET MAUI</h1>
+            <button class="btn-primary" onclick="openStepper()">+ CrÃ©er une offre</button>
+        </div>
+        <section id="tab-kanban"><div class="kanban-board" id="kanban-container"></div></section>
+        <section id="tab-chat" style="display:none;margin-top:16px;">
+            <div style="background:white;border-radius:10px;padding:20px;max-width:780px;">
+                <h3>Conversation directe avec Thomas Dubois</h3>
+                <div id="chat-messages" style="height:300px;overflow-y:auto;border:1px solid var(--border);padding:12px;border-radius:8px;margin-bottom:12px;"></div>
+                <div style="display:flex;gap:10px;">
+                    <input type="text" id="chat-input" placeholder="Ã‰crire un message Ã  Thomas..." style="margin:0;" />
+                    <button class="btn-primary" onclick="sendMessage(false)">Envoyer</button>
+                </div>
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+                    <strong>ðŸ“… Proposer un entretien Visio :</strong>
+                    <input type="datetime-local" id="interview-date" style="width:auto;margin:0;" />
+                    <button class="btn-primary" style="background:#6366f1;" onclick="sendMessage(true)">Envoyer l'invitation</button>
+                </div>
+            </div>
+        </section>
+    </main>
+    <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+    <div id="side-drawer" class="side-drawer">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;">
+            <h3 id="drawer-nom" style="margin:0;">Thomas Dubois</h3>
+            <button onclick="closeDrawer()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;">âœ•</button>
+        </div>
+        <div class="drawer-body">
+            <div>
+                <p><strong>Master Informatique</strong> â€” UGA</p>
+                <div id="drawer-badges"></div>
+                <p id="drawer-msg" style="color:#475569;font-style:italic;margin-top:14px;"></p>
+            </div>
+            <div class="pdf-viewer">
+                <span class="badge">Visionneuse PDF IntÃ©grÃ©e</span>
+                <h3 id="drawer-pdf-name">thomas_dubois_cv.pdf</h3>
+                <p>â€¢ Projets .NET MAUI & ASP.NET Core<br/>â€¢ Architecture MVVM & SQL<br/>â€¢ Anglais B2/C1</p>
+            </div>
+        </div>
+        <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;">
+            <button class="btn-primary" style="background:#ef4444;" onclick="moveCandidate('RefusÃ©es')">Refuser</button>
+            <div style="display:flex;gap:10px;">
+                <button class="btn-primary" style="background:#64748b;" onclick="moveCandidate('En revue')">En revue</button>
+                <button class="btn-primary" onclick="moveCandidate('Entretien')">DÃ©placer vers : Entretien â†’</button>
+            </div>
+        </div>
+    </div>
+    <div id="stepper-modal" class="modal">
+        <div class="modal-card">
+            <h3>Publier une Offre (Assistant 3 Ã©tapes)</h3>
+            <div id="step-1">
+                <label>Titre du poste</label><input id="offre-titre" value="Stage DÃ©veloppeur .NET MAUI" />
+                <label>Type de contrat</label><select id="offre-type"><option>Stage de fin d'Ã©tudes</option><option>Alternance</option></select>
+                <label>Localisation</label><input id="offre-lieu" value="Grenoble / Hybride" />
+                <button class="btn-primary" onclick="goStep(2)">Suivant â†’</button>
+            </div>
+            <div id="step-2" style="display:none;">
+                <label>Missions</label><textarea id="offre-desc" rows="3">DÃ©veloppement mobile .NET MAUI (XAML/MVVM) et API ASP.NET Core.</textarea>
+                <label>Badges (virgules)</label><input id="offre-badges" value="C#,MVVM,.NET MAUI,SQL" />
+                <button class="btn-primary" onclick="goStep(3)">Suivant â†’</button>
+            </div>
+            <div id="step-3" style="display:none;">
+                <label>Gratification (â‚¬)</label><input type="number" id="offre-gratification" value="1250" />
+                <label><input type="checkbox" id="offre-teletravail" checked style="width:auto;" /> TÃ©lÃ©travail autorisÃ©</label>
+                <div style="margin-top:10px;display:flex;gap:10px;">
+                    <button class="btn-primary" onclick="publishOffre()">Confirmer la publication</button>
+                    <button class="nav-btn" style="color:black;" onclick="closeStepper()">Annuler</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const cols = ["Nouvelles", "En revue", "Entretien", "AcceptÃ©es", "RefusÃ©es"];
+        let candidatures = [], selectedCandidature = null;
+        async function loadKanban() {
+            const res = await fetch('/api/candidatures');
+            candidatures = await res.json();
+            const board = document.getElementById('kanban-container');
+            board.innerHTML = '';
+            cols.forEach(col => {
+                const div = document.createElement('div');
+                div.className = 'kanban-col';
+                const items = candidatures.filter(c => c.statutKanban === col);
+                div.innerHTML = `<h4>${col} (${items.length})</h4>`;
+                items.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = 'cand-card';
+                    card.onclick = () => openDrawer(c);
+                    card.innerHTML = `<strong>${c.candidatNom}</strong><div style="font-size:0.8rem;color:#64748b;">${c.offreTitre}</div><div>${(c.candidatBadges||[]).map(b=>`<span class="badge">${b}</span>`).join('')}</div>`;
+                    div.appendChild(card);
+                });
+                board.appendChild(div);
+            });
+        }
+        function openDrawer(c) {
+            selectedCandidature = c;
+            document.getElementById('drawer-nom').innerText = c.candidatNom;
+            document.getElementById('drawer-pdf-name').innerText = c.candidatCvFileName;
+            document.getElementById('drawer-msg').innerText = c.messageAccompagnement || "Candidature 1-Clic.";
+            document.getElementById('drawer-badges').innerHTML = (c.candidatBadges||[]).map(b=>`<span class="badge">${b}</span>`).join('');
+            document.getElementById('drawer-backdrop').style.display = 'block';
+            document.getElementById('side-drawer').classList.add('open');
+        }
+        function closeDrawer() {
+            document.getElementById('drawer-backdrop').style.display = 'none';
+            document.getElementById('side-drawer').classList.remove('open');
+        }
+        async function moveCandidate(statut) {
+            if (!selectedCandidature) return;
+            await fetch(`/api/candidatures/${selectedCandidature.id}/statut?nouveauStatut=${encodeURIComponent(statut)}&cvConsulte=true`, { method: 'PUT' });
+            closeDrawer(); showToast(`DÃ©placÃ© vers "${statut}"`); await loadKanban();
+        }
+        function openStepper() { document.getElementById('stepper-modal').style.display = 'flex'; goStep(1); }
+        function closeStepper() { document.getElementById('stepper-modal').style.display = 'none'; }
+        function goStep(n) { [1,2,3].forEach(i => document.getElementById('step-' + i).style.display = (i === n) ? 'block' : 'none'); }
+        async function publishOffre() {
+            const payload = {
+                titre: document.getElementById('offre-titre').value, entreprise: "Sopra Steria",
+                typeContrat: document.getElementById('offre-type').value, localisation: document.getElementById('offre-lieu').value,
+                description: document.getElementById('offre-desc').value, dureeMois: 6,
+                gratification: parseFloat(document.getElementById('offre-gratification').value || 1250),
+                teletravailAutorise: document.getElementById('offre-teletravail').checked,
+                badgesCompetences: document.getElementById('offre-badges').value.split(',').map(s => s.trim())
+            };
+            await fetch('/api/stages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            closeStepper(); showToast("Offre publiÃ©e !");
+        }
+        async function loadMessages() {
+            const res = await fetch('/api/messages');
+            const msgs = await res.json();
+            const box = document.getElementById('chat-messages');
+            box.innerHTML = msgs.map(m => `<div style="margin-bottom:8px;padding:8px;border-radius:8px;background:${m.expediteur.includes('ValÃ©rie')?'#e0f2fe':'#f1f5f9'};"><strong>${m.expediteur}</strong><div>${m.contenu}</div>${m.estInvitationEntretien?`<div style="margin-top:4px;padding:6px;background:white;border-left:4px solid #6366f1;">ðŸ“… Statut : ${m.statutEntretien}</div>`:''}</div>`).join('');
+        }
+        async function sendMessage(isInterview) {
+            const input = document.getElementById('chat-input');
+            const payload = {
+                expediteur: "ValÃ©rie Perrin (RH)", destinataire: "Thomas Dubois",
+                contenu: isInterview ? "Proposition d'entretien vidÃ©o." : input.value,
+                estInvitationEntretien: isInterview, dateEntretienProposee: new Date(Date.now() + 86400000).toISOString()
+            };
+            await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            input.value = ''; await loadMessages();
+        }
+        function switchTab(tab) {
+            document.getElementById('tab-kanban').style.display = tab === 'kanban' ? 'block' : 'none';
+            document.getElementById('tab-chat').style.display = tab === 'chat' ? 'block' : 'none';
+            if (tab === 'chat') loadMessages();
+        }
+        function showToast(msg) { const t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000); }
+        const conn = new signalR.HubConnectionBuilder().withUrl("/chathub").build();
+        conn.on("RecevoirMessage", () => loadMessages());
+        conn.on("MiseAJourEntretien", () => loadMessages());
+        conn.on("NouvelleCandidatureRecue", () => { showToast("Nouvelle candidature 1-Clic !"); loadKanban(); });
+        conn.start();
+        loadKanban();
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\bin\Debug\net10.0\StageConnect.Shared.deps.json
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\bin\Debug\net10.0\StageConnect.Shared.dll
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\bin\Debug\net10.0\StageConnect.Shared.pdb
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.AssemblyInfoInputs.cache
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.AssemblyInfo.cs
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.csproj.CoreCompileInputs.cache
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.sourcelink.json
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.dll
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\refint\StageConnect.Shared.dll
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\StageConnect.Shared.pdb
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.Shared\obj\Debug\net10.0\ref\StageConnect.Shared.dll

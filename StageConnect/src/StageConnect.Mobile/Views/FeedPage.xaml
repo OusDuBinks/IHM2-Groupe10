@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StageConnect.Mobile.Views.FeedPage"
+             Title="Offres &amp; ActualitÃ©s" BackgroundColor="#F8FAFC">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <SearchBar Placeholder="Rechercher un stage (.NET MAUI...)" Text="{Binding Recherche}" BackgroundColor="White" />
+            <HorizontalStackLayout Spacing="12">
+                <Label Text="TÃ©lÃ©travail uniquement" VerticalOptions="Center" />
+                <Switch IsToggled="{Binding TeletravailFiltre}" OnColor="#0EA5E9" />
+            </HorizontalStackLayout>
+            <CollectionView ItemsSource="{Binding Offres}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Frame Margin="0,0,0,10" Padding="14" CornerRadius="10" BackgroundColor="White">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Titre}" FontSize="17" FontAttributes="Bold" />
+                                <Label Text="{Binding Entreprise}" TextColor="#0EA5E9" FontAttributes="Bold" />
+                                <Label Text="{Binding Localisation}" TextColor="#64748B" />
+                                <Button Text="Voir &amp; Postuler en 1-Clic" BackgroundColor="#0EA5E9" TextColor="White" HeightRequest="44" Clicked="OnSelectOfferClicked" CommandParameter="{Binding .}" />
+                            </VerticalStackLayout>
+                        </Frame>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <Label Text="Retours d'expÃ©rience Alumni" FontSize="17" FontAttributes="Bold" />
+            <CollectionView ItemsSource="{Binding PostsAlumni}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Frame Padding="14" CornerRadius="10" BackgroundColor="#EEF2FF">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding AuteurNom}" FontAttributes="Bold" TextColor="#4F46E5" />
+                                <Label Text="{Binding Titre}" FontAttributes="Bold" />
+                                <Label Text="{Binding Contenu}" />
+                            </VerticalStackLayout>
+                        </Frame>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

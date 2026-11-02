@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StageConnect.Mobile.Views.ProfilePage"
+             Title="Mon Profil &amp; CV" BackgroundColor="#F8FAFC">
+    <ScrollView Padding="18">
+        <VerticalStackLayout Spacing="12">
+            <Label Text="{Binding NomComplet}" FontSize="20" FontAttributes="Bold" />
+            <Label Text="{Binding JaugeCompletion, StringFormat='ComplÃ©tion : {0:P0}'}" TextColor="#0EA5E9" FontAttributes="Bold" />
+            <ProgressBar Progress="{Binding JaugeCompletion}" ProgressColor="#10B981" />
+            <Button Text="ðŸ“„ Importer mon CV (PDF)" Command="{Binding ImporterCvCommand}" BackgroundColor="#0EA5E9" TextColor="White" HeightRequest="48" />
+            <Label Text="{Binding CvFileName}" FontAttributes="Bold" />
+            <Button Text="Enregistrer mon profil" Command="{Binding EnregistrerProfilCommand}" BackgroundColor="#10B981" TextColor="White" HeightRequest="48" />
+            <Label Text="{Binding StatusMessage}" TextColor="#047857" FontAttributes="Bold" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
