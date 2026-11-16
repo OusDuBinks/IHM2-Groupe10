@@ -2,16 +2,109 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.ProfilePage"
-             Title="Mon Profil &amp; CV" BackgroundColor="#F8FAFC">
-    <ScrollView Padding="18">
-        <VerticalStackLayout Spacing="12">
-            <Label Text="{Binding NomComplet}" FontSize="20" FontAttributes="Bold" />
-            <Label Text="{Binding JaugeCompletion, StringFormat='ComplÃ©tion : {0:P0}'}" TextColor="#0EA5E9" FontAttributes="Bold" />
-            <ProgressBar Progress="{Binding JaugeCompletion}" ProgressColor="#10B981" />
-            <Button Text="ðŸ“„ Importer mon CV (PDF)" Command="{Binding ImporterCvCommand}" BackgroundColor="#0EA5E9" TextColor="White" HeightRequest="48" />
-            <Label Text="{Binding CvFileName}" FontAttributes="Bold" />
-            <Button Text="Enregistrer mon profil" Command="{Binding EnregistrerProfilCommand}" BackgroundColor="#10B981" TextColor="White" HeightRequest="48" />
-            <Label Text="{Binding StatusMessage}" TextColor="#047857" FontAttributes="Bold" />
+             Title="Mon Profil" BackgroundColor="{StaticResource PageBackground}">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="16">
+
+            <!-- Carte Identité + Jauge de complétion -->
+            <Border BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
+                    StrokeShape="RoundRectangle 16" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <HorizontalStackLayout Spacing="14">
+                        <Border WidthRequest="56" HeightRequest="56" StrokeShape="RoundRectangle 28"
+                                BackgroundColor="{StaticResource PrimaryLight}" StrokeThickness="0">
+                            <Label Text="TD" FontSize="20" FontAttributes="Bold"
+                                   TextColor="{StaticResource Primary}" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                            <Label Text="{Binding NomComplet}" FontSize="20" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="{Binding Diplome}" FontSize="13"
+                                   TextColor="{StaticResource TextSecondary}" />
+                        </VerticalStackLayout>
+                    </HorizontalStackLayout>
+
+                    <BoxView HeightRequest="1" Color="{StaticResource BorderSubtle}" />
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Force du profil (Candidature 1-Clic)" FontSize="13" FontAttributes="Bold"
+                               TextColor="{StaticResource TextSecondary}" />
+                        <Label Grid.Column="1" Text="{Binding JaugeCompletion, StringFormat='{0:P0}'}"
+                               FontSize="14" FontAttributes="Bold" TextColor="{StaticResource Success}" />
+                    </Grid>
+                    <ProgressBar Progress="{Binding JaugeCompletion}" ProgressColor="{StaticResource Success}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Carte Import CV PDF -->
+            <Border BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
+                    StrokeShape="RoundRectangle 16" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Curriculum Vitae (PDF)" FontSize="16" FontAttributes="Bold"
+                           TextColor="{StaticResource TextPrimary}" />
+                    <Border BackgroundColor="{StaticResource PageBackground}" Stroke="{StaticResource BorderSubtle}"
+                            StrokeShape="RoundRectangle 10" Padding="12">
+                        <HorizontalStackLayout Spacing="10">
+                            <Label Text="📄" FontSize="18" VerticalOptions="Center" />
+                            <Label Text="{Binding CvFileName}" FontSize="14" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+                    <Button Text="Importer &amp; analyser mon CV (PDF)" Command="{Binding ImporterCvCommand}"
+                            BackgroundColor="{StaticResource Primary}" TextColor="White"
+                            FontAttributes="Bold" CornerRadius="10" HeightRequest="46" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Carte Compétences & Badges -->
+            <Border BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
+                    StrokeShape="RoundRectangle 16" Padding="18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Compétences extraites &amp; Badges" FontSize="16" FontAttributes="Bold"
+                           TextColor="{StaticResource TextPrimary}" />
+
+                    <CollectionView ItemsSource="{Binding Badges}" ItemsLayout="HorizontalList" HeightRequest="36">
+                        <CollectionView.EmptyView>
+                            <Label Text="Importez votre CV ou ajoutez vos compétences ci-dessous."
+                                   FontSize="13" TextColor="{StaticResource TextMuted}" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,8,0" Padding="12,6" StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{StaticResource PrimaryLight}" StrokeThickness="0">
+                                    <Label Text="{Binding .}" TextColor="{StaticResource PrimaryDark}"
+                                           FontAttributes="Bold" FontSize="13" VerticalOptions="Center" />
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Ajout manuel d'un badge -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Border BackgroundColor="{StaticResource PageBackground}" Stroke="{StaticResource BorderSubtle}"
+                                StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Entry Placeholder="Ex: Docker, React, Git..." Text="{Binding NouveauBadge}"
+                                   HeightRequest="44" TextColor="{StaticResource TextPrimary}" />
+                        </Border>
+                        <Button Grid.Column="1" Text="+ Ajouter" Command="{Binding AjouterBadgeCommand}"
+                                BackgroundColor="{StaticResource Secondary}" TextColor="White"
+                                FontAttributes="Bold" CornerRadius="10" HeightRequest="44" Padding="14,0" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Validation Finale -->
+            <Button Text="Enregistrer mon profil" Command="{Binding EnregistrerProfilCommand}"
+                    BackgroundColor="{StaticResource Success}" TextColor="White"
+                    FontSize="16" FontAttributes="Bold" CornerRadius="12" HeightRequest="50" />
+
+            <!-- Statut de sauvegarde (sans convertisseur inexistant) -->
+            <Border BackgroundColor="{StaticResource SuccessLight}" Stroke="{StaticResource Success}"
+                    StrokeShape="RoundRectangle 10" Padding="12">
+                <Label Text="{Binding StatusMessage}" TextColor="#065F46" FontAttributes="Bold" FontSize="13" />
+            </Border>
+
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

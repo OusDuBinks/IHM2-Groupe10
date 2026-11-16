@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("StageConnect.Shared")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1c5d6de2fa1cfa8e95bec6e7caae1131f45f4b79")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+37e144b081e53241b719a949a4debc94791b6d9f")]
 [assembly: System.Reflection.AssemblyProductAttribute("StageConnect.Shared")]
 [assembly: System.Reflection.AssemblyTitleAttribute("StageConnect.Shared")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

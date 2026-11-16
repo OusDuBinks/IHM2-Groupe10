@@ -1,0 +1,10 @@
+<component name="libraryTable">
+  <library name="jl35">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/src/StageConnect.Mobile/obj/Debug/net10.0-android/lp/154/jl/res.zip!/" />
+      <root url="jar://$PROJECT_DIR$/src/StageConnect.Mobile/obj/Debug/net10.0-android/lp/154/jl/classes.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
