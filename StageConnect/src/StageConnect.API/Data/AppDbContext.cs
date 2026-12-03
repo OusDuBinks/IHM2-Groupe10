@@ -9,4 +9,5 @@ public class AppDbContext : DbContext
     public DbSet<Candidat> Candidats => Set<Candidat>();
     public DbSet<Candidature> Candidatures => Set<Candidature>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
 }

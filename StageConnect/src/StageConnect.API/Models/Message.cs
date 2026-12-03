@@ -4,6 +4,7 @@ namespace StageConnect.API.Models;
 public class Message
 {
     [Key] public int Id { get; set; }
+    public int? OffreStageId { get; set; }
     public string Expediteur { get; set; } = string.Empty;
     public string Destinataire { get; set; } = string.Empty;
     public string Contenu { get; set; } = string.Empty;

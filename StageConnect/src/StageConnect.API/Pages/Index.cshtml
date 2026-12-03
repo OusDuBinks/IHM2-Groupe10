@@ -116,7 +116,9 @@
         /* Chat 2 colonnes */
         .chat-layout { display: grid; grid-template-columns: 270px 1fr; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; min-height: 520px; }
         .chat-contacts { border-right: 1px solid var(--border); padding: 16px; background: #f8fafc; }
-        .contact-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer; background: var(--primary-light); border: 1px solid #bae6fd; }
+        .contact-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer; background: white; border: 1px solid var(--border); margin-bottom: 8px; transition: all 0.15s; }
+        .contact-item:hover { border-color: var(--primary); }
+        .contact-item.active { background: var(--primary-light); border-color: #38bdf8; }
         .chat-main { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
         .chat-box { height: 320px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
         .msg-bubble { max-width: 78%; padding: 12px 16px; border-radius: 14px; font-size: 0.92rem; }
@@ -128,9 +130,114 @@
 
         /* Toast en haut à droite */
         .toast { position: fixed; top: 24px; right: 24px; background: var(--dark); color: white; padding: 14px 22px; border-radius: 12px; display: none; z-index: 120; font-weight: 600; box-shadow: 0 12px 28px rgba(15,23,42,0.25); border-left: 4px solid var(--success); }
+
+        /* Écran Authentification */
+        .auth-overlay { position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .auth-card { background: white; width: 440px; max-width: 95vw; border-radius: 18px; padding: 32px; box-shadow: 0 25px 50px rgba(0,0,0,0.35); }
+        .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 10px; margin: 18px 0 20px; }
+        .auth-tab { border: none; background: transparent; padding: 9px; border-radius: 8px; font-weight: 600; color: var(--muted); cursor: pointer; }
+        .auth-tab.active { background: white; color: var(--primary); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
+        .auth-error { background: #fee2e2; color: #b91c1c; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px; display: none; }
+
+        .req { color: var(--danger); font-weight: 700; }
+        .field-error { font-size: 0.78rem; color: var(--danger); font-weight: 600; margin: -8px 0 12px; display: none; }
+        input.input-invalid { border-color: var(--danger) !important; background: #fef2f2; }
+        input.input-valid { border-color: var(--success) !important; }
+
+        .pwd-wrapper { position: relative; }
+        .pwd-toggle { position: absolute; right: 10px; top: 9px; background: none; border: none; cursor: pointer; font-size: 0.9rem; color: var(--muted); }
+
+        .pwd-rules { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: -4px 0 14px; font-size: 0.78rem; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+        .pwd-rule { color: var(--muted); display: flex; align-items: center; gap: 6px; transition: color 0.15s; }
+        .pwd-rule.valid { color: #059669; font-weight: 600; }
     </style>
 </head>
 <body>
+    <!-- Écran de Connexion / Création de compte -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-card">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div class="brand-logo" style="color:white;">SC</div>
+                <div>
+                    <div style="font-weight:800;font-size:1.2rem;color:var(--dark);">StageConnect</div>
+                    <div style="font-size:0.8rem;color:var(--muted);">Portail Recruteur & Entreprises</div>
+                </div>
+            </div>
+
+            <div class="auth-tabs">
+                <button type="button" id="tab-btn-login" class="auth-tab active" onclick="switchAuthMode('login')">Connexion</button>
+                <button type="button" id="tab-btn-register" class="auth-tab" onclick="switchAuthMode('register')">Créer un compte</button>
+            </div>
+
+            <div id="auth-error" class="auth-error"></div>
+
+            <!-- Formulaire Connexion -->
+            <form id="login-form" novalidate onsubmit="handleLogin(event)">
+                <label for="login-email">Adresse e-mail professionnelle <span class="req">*</span></label>
+                <input type="email" id="login-email" value="valerie.perrin@soprasteria.com" placeholder="prenom.nom@@entreprise.fr" />
+                <div id="err-login-email" class="field-error">Veuillez saisir une adresse e-mail valide.</div>
+
+                <label for="login-password">Mot de passe <span class="req">*</span></label>
+                <div class="pwd-wrapper">
+                    <input type="password" id="login-password" value="Demo1234!" placeholder="Votre mot de passe" />
+                    <button type="button" class="pwd-toggle" onclick="togglePwd('login-password', this)" aria-label="Afficher le mot de passe">👁️</button>
+                </div>
+                <div id="err-login-password" class="field-error">Le mot de passe est obligatoire.</div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">
+                    Se connecter à l'espace recruteur
+                </button>
+                <button type="button" class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:10px;font-size:0.82rem;" onclick="demoQuickLogin()">
+                    ⚡ Connexion rapide démo (Valérie Perrin)
+                </button>
+            </form>
+
+            <!-- Formulaire Création de compte -->
+            <form id="register-form" style="display:none;" novalidate onsubmit="handleRegister(event)">
+                <div style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">
+                    Les champs marqués d'un <span class="req">*</span> sont obligatoires.
+                </div>
+
+                <label for="reg-nom">Nom complet <span class="req">*</span></label>
+                <input type="text" id="reg-nom" placeholder="Ex : Valérie Perrin" oninput="clearFieldError('reg-nom')" />
+                <div id="err-reg-nom" class="field-error">Veuillez renseigner votre nom et votre prénom.</div>
+
+                <label for="reg-entreprise">Entreprise <span class="req">*</span></label>
+                <input type="text" id="reg-entreprise" placeholder="Ex : Sopra Steria" oninput="clearFieldError('reg-entreprise')" />
+                <div id="err-reg-entreprise" class="field-error">Veuillez indiquer le nom de votre entreprise.</div>
+
+                <label for="reg-email">Adresse e-mail professionnelle <span class="req">*</span></label>
+                <input type="email" id="reg-email" placeholder="prenom.nom@@entreprise.fr" oninput="clearFieldError('reg-email')" />
+                <div id="err-reg-email" class="field-error">Format invalide (attendu : exemple@@domaine.fr).</div>
+
+                <label for="reg-password">Mot de passe <span class="req">*</span></label>
+                <div class="pwd-wrapper">
+                    <input type="password" id="reg-password" placeholder="Ex : Stage2026!" oninput="checkPasswordStrength()" />
+                    <button type="button" class="pwd-toggle" onclick="togglePwd('reg-password', this)" aria-label="Afficher le mot de passe">👁️</button>
+                </div>
+                <div class="pwd-rules" id="pwd-rules-box">
+                    <div class="pwd-rule" id="rule-len"><span>○</span> 8 caractères min.</div>
+                    <div class="pwd-rule" id="rule-upper"><span>○</span> 1 majuscule (A-Z)</div>
+                    <div class="pwd-rule" id="rule-lower"><span>○</span> 1 minuscule (a-z)</div>
+                    <div class="pwd-rule" id="rule-num"><span>○</span> 1 chiffre (0-9)</div>
+                    <div class="pwd-rule" id="rule-spec" style="grid-column: span 2;"><span>○</span> 1 caractère spécial (!, #, $, ?, ...)</div>
+                </div>
+                <div id="err-reg-password" class="field-error">Le mot de passe ne respecte pas tous les critères ci-dessus.</div>
+
+                <label for="reg-password-confirm">Confirmer le mot de passe <span class="req">*</span></label>
+                <div class="pwd-wrapper">
+                    <input type="password" id="reg-password-confirm" placeholder="Répétez le mot de passe" oninput="checkPasswordMatch()" />
+                    <button type="button" class="pwd-toggle" onclick="togglePwd('reg-password-confirm', this)" aria-label="Afficher le mot de passe">👁️</button>
+                </div>
+                <div id="err-reg-password-confirm" class="field-error">Les deux mots de passe ne correspondent pas.</div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">
+                    Créer mon compte recruteur
+                </button>
+            </form>
+        </div>
+    </div>
+
     <aside>
         <div>
             <div class="brand">
@@ -154,12 +261,15 @@
                 </button>
             </div>
         </div>
-        <div class="user-card">
-            <div class="avatar">VP</div>
-            <div>
-                <div style="font-size:0.9rem;font-weight:600;">Valérie Perrin</div>
-                <div style="font-size:0.75rem;color:#94a3b8;">Recruteuse Web • Entreprise validée</div>
+        <div class="user-card" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:10px;overflow:hidden;">
+                <div class="avatar" id="user-avatar">VP</div>
+                <div style="overflow:hidden;">
+                    <div id="user-name" style="font-size:0.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Valérie Perrin</div>
+                    <div id="user-company" style="font-size:0.75rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sopra Steria • Validée</div>
+                </div>
             </div>
+            <button type="button" onclick="logout()" title="Se déconnecter" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">⎋</button>
         </div>
     </aside>
 
@@ -198,28 +308,29 @@
             <div class="kanban-board" id="kanban-container"></div>
         </section>
 
-        <!-- Onglet 3 : Messagerie -->
+        <!-- Onglet 3 : Messagerie (filtrée par offre et par contact) -->
         <section id="tab-chat" style="display:none;">
             <div class="chat-layout">
                 <div class="chat-contacts">
-                    <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Conversations</div>
-                    <div class="contact-item" id="contact-thomas">
-                        <div class="avatar" style="background:var(--primary);">TD</div>
-                        <div>
-                            <div style="font-weight:700;font-size:0.9rem;">Thomas Dubois</div>
-                            <div style="font-size:0.76rem;color:var(--slate);">Stage Développeur .NET MAUI</div>
-                        </div>
+                    <label for="chat-offre-filter" style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);">Filtrer par offre</label>
+                    <select id="chat-offre-filter" onchange="onChatOfferFilterChange()" style="margin-bottom:12px;font-size:0.85rem;padding:8px;">
+                        <option value="">Toutes les offres</option>
+                    </select>
+
+                    <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
+                        Candidats (<span id="chat-contacts-count">0</span>)
                     </div>
+                    <div id="chat-contacts-list"></div>
                 </div>
 
                 <div class="chat-main">
                     <div>
                         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
                             <div>
-                                <h3 style="margin:0;">Thomas Dubois</h3>
-                                <small style="color:var(--muted);">Candidat • Master Informatique</small>
+                                <h3 id="chat-active-name" style="margin:0;">Sélectionnez un candidat</h3>
+                                <small id="chat-active-offer" style="color:var(--primary);font-weight:600;"></small>
                             </div>
-                            <span class="badge badge-read">● En ligne</span>
+                            <span id="chat-status-badge" class="badge badge-read" style="display:none;">● Conversation active</span>
                         </div>
 
                         <div id="chat-messages" class="chat-box"></div>
@@ -252,12 +363,12 @@
                     </div>
 
                     <div style="display:flex;gap:10px;align-items:center;">
-                        <input type="text" id="chat-input" placeholder="Écrire un message à Thomas..." style="margin:0;"
+                        <input type="text" id="chat-input" placeholder="Écrire un message..." style="margin:0;"
                                onkeypress="if(event.key==='Enter') sendChatMessage()" />
-                        <button type="button" class="btn btn-ghost" title="Proposer un rendez-vous" onclick="toggleMeetingWidget()">
+                        <button type="button" id="btn-open-meeting" class="btn btn-ghost" title="Proposer un rendez-vous" onclick="toggleMeetingWidget()">
                             📅 Proposer un rendez-vous
                         </button>
-                        <button type="button" class="btn btn-primary" onclick="sendChatMessage()">Envoyer</button>
+                        <button type="button" id="btn-send-chat" class="btn btn-primary" onclick="sendChatMessage()">Envoyer</button>
                     </div>
                 </div>
             </div>
@@ -314,7 +425,7 @@
         </div>
     </div>
 
-    <!-- Modal Assistant Création Offre (3 étapes) -->
+    <!-- Modal Assistant Création / Modification Offre (3 étapes) -->
     <div id="stepper-modal" class="modal">
         <div class="modal-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -421,11 +532,38 @@
         </div>
     </div>
 
+    <!-- Modale Confirmation Suppression Offre -->
+    <div id="delete-offre-modal" class="modal">
+        <div class="modal-card" style="width:460px;">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                <div style="width:42px;height:42px;border-radius:12px;background:#fee2e2;color:var(--danger);display:grid;place-items:center;font-size:1.3rem;">⚠️</div>
+                <div>
+                    <h3 style="margin:0;font-size:1.15rem;">Supprimer cette offre ?</h3>
+                    <div id="delete-offre-title" style="font-size:0.85rem;color:var(--muted);font-weight:600;"></div>
+                </div>
+            </div>
+
+            <p style="font-size:0.9rem;color:var(--slate);line-height:1.5;margin:10px 0;">
+                Cette action est irréversible. L'offre sera retirée du portail recruteur et de l'application mobile.
+            </p>
+
+            <div id="delete-offre-warning" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 12px;border-radius:10px;font-size:0.84rem;margin-bottom:16px;"></div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+                <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Annuler</button>
+                <button type="button" class="btn btn-danger" onclick="confirmDeleteOffre()">Confirmer la suppression</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const cols = ["Nouvelles", "En revue", "Entretien", "Refusées", "Acceptées"];
         const availableBadges = ["C#", "MVVM", ".NET MAUI", "ASP.NET Core", "XAML", "SQL", "SignalR", "Git", "TypeScript", "Docker"];
+        const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+
         let selectedBadges = ["C#", "MVVM"];
         let offres = [], candidatures = [], selectedCandidature = null, draggedId = null, lastMovedId = null;
+        let currentUser = null, editingOffreId = null, deletingOffreId = null, activeChatThread = null;
 
         function setDefaultTomorrow() {
             const tomorrow = new Date(Date.now() + 86400000);
@@ -436,6 +574,207 @@
             document.getElementById('offre-date-debut').value = `${yyyy}-${mm}-${dd}`;
         }
 
+        /* Auth & Validation (Bastien & Scapin) */
+        function switchAuthMode(mode) {
+            document.getElementById('auth-error').style.display = 'none';
+            document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('register-form').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('tab-btn-login').classList.toggle('active', mode === 'login');
+            document.getElementById('tab-btn-register').classList.toggle('active', mode === 'register');
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error');
+            el.innerText = msg;
+            el.style.display = 'block';
+        }
+
+        function togglePwd(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.innerText = isHidden ? '🙈' : '👁️';
+        }
+
+        function setFieldError(inputId, show, customMsg) {
+            const input = document.getElementById(inputId);
+            const err = document.getElementById('err-' + inputId);
+            if (!input || !err) return;
+            if (customMsg) err.innerText = customMsg;
+            input.classList.toggle('input-invalid', show);
+            err.style.display = show ? 'block' : 'none';
+        }
+
+        function clearFieldError(inputId) {
+            setFieldError(inputId, false);
+        }
+
+        function updateRuleState(ruleId, isValid, label) {
+            const el = document.getElementById(ruleId);
+            el.classList.toggle('valid', isValid);
+            el.innerHTML = `<span>${isValid ? '✓' : '○'}</span> ${label}`;
+        }
+
+        function checkPasswordStrength() {
+            const pwd = document.getElementById('reg-password').value;
+            const checks = {
+                len: pwd.length >= 8,
+                upper: /[A-Z]/.test(pwd),
+                lower: /[a-z]/.test(pwd),
+                num: /[0-9]/.test(pwd),
+                spec: /[^a-zA-Z0-9]/.test(pwd)
+            };
+
+            updateRuleState('rule-len', checks.len, '8 caractères min.');
+            updateRuleState('rule-upper', checks.upper, '1 majuscule (A-Z)');
+            updateRuleState('rule-lower', checks.lower, '1 minuscule (a-z)');
+            updateRuleState('rule-num', checks.num, '1 chiffre (0-9)');
+            updateRuleState('rule-spec', checks.spec, '1 caractère spécial (!, #, $, ?, ...)');
+
+            const allValid = Object.values(checks).every(Boolean);
+            const input = document.getElementById('reg-password');
+            input.classList.toggle('input-valid', allValid);
+            if (allValid) clearFieldError('reg-password');
+
+            if (document.getElementById('reg-password-confirm').value) {
+                checkPasswordMatch();
+            }
+            return allValid;
+        }
+
+        function checkPasswordMatch() {
+            const pwd = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-password-confirm').value;
+            const mismatch = confirm.length > 0 && pwd !== confirm;
+            setFieldError('reg-password-confirm', mismatch);
+            return !mismatch && confirm.length > 0;
+        }
+
+        function applyUserSession(user) {
+            currentUser = user;
+            localStorage.setItem('stageconnect_user', JSON.stringify(user));
+
+            const initials = (user.nomComplet || 'RH').split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('user-avatar').innerText = initials || 'RH';
+            document.getElementById('user-name').innerText = user.nomComplet;
+            document.getElementById('user-company').innerText = `${user.entreprise || 'Entreprise'} • Fiche validée`;
+
+            document.getElementById('auth-overlay').style.display = 'none';
+            loadAllData();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            document.getElementById('auth-error').style.display = 'none';
+
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            let hasError = false;
+
+            if (!email || !emailRegex.test(email)) {
+                setFieldError('login-email', true, !email ? "L'adresse e-mail est obligatoire." : "Format d'adresse e-mail invalide.");
+                hasError = true;
+            } else {
+                clearFieldError('login-email');
+            }
+
+            if (!password) {
+                setFieldError('login-password', true, "Veuillez saisir votre mot de passe.");
+                hasError = true;
+            } else {
+                clearFieldError('login-password');
+            }
+
+            if (hasError) return;
+
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, motDePasse: password })
+            });
+            const data = await res.json();
+            if (!res.ok) return showAuthError(data.message || "Erreur de connexion.");
+            applyUserSession(data);
+            showToast(`Bienvenue ${data.nomComplet} !`);
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            document.getElementById('auth-error').style.display = 'none';
+
+            const nom = document.getElementById('reg-nom').value.trim();
+            const entreprise = document.getElementById('reg-entreprise').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-password-confirm').value;
+
+            let firstInvalid = null;
+
+            if (!nom) { setFieldError('reg-nom', true); firstInvalid ??= 'reg-nom'; }
+            else clearFieldError('reg-nom');
+
+            if (!entreprise) { setFieldError('reg-entreprise', true); firstInvalid ??= 'reg-entreprise'; }
+            else clearFieldError('reg-entreprise');
+
+            if (!email || !emailRegex.test(email)) {
+                setFieldError('reg-email', true, !email ? "L'adresse e-mail est obligatoire." : "Format invalide (attendu : exemple@@domaine.fr).");
+                firstInvalid ??= 'reg-email';
+            } else {
+                clearFieldError('reg-email');
+            }
+
+            if (!checkPasswordStrength()) {
+                setFieldError('reg-password', true);
+                firstInvalid ??= 'reg-password';
+            }
+
+            if (!confirm || password !== confirm) {
+                setFieldError('reg-password-confirm', true, !confirm ? "Veuillez confirmer votre mot de passe." : "Les deux mots de passe ne correspondent pas.");
+                firstInvalid ??= 'reg-password-confirm';
+            } else {
+                clearFieldError('reg-password-confirm');
+            }
+
+            if (firstInvalid) {
+                document.getElementById(firstInvalid).focus();
+                return;
+            }
+
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nomComplet: nom,
+                    entreprise: entreprise,
+                    email: email,
+                    motDePasse: password,
+                    role: 'Recruteur'
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) return showAuthError(data.message || "Erreur lors de l'inscription.");
+            applyUserSession(data);
+            showToast("Compte créé et fiche entreprise validée !");
+        }
+
+        function demoQuickLogin() {
+            applyUserSession({
+                id: 1,
+                nomComplet: "Valérie Perrin",
+                email: "valerie.perrin@@soprasteria.com",
+                role: "Recruteur",
+                entreprise: "Sopra Steria",
+                ficheEntrepriseValidee: true
+            });
+        }
+
+        function logout() {
+            localStorage.removeItem('stageconnect_user');
+            currentUser = null;
+            document.getElementById('auth-overlay').style.display = 'flex';
+        }
+
+        /* WYSIWYG & Badges */
         function execFormat(cmd) {
             document.getElementById('offre-wysiwyg').focus();
             document.execCommand(cmd, false, null);
@@ -473,10 +812,7 @@
             const matches = availableBadges.filter(b =>
                 !selectedBadges.includes(b) && (!val || b.toLowerCase().includes(val))
             );
-            if (!matches.length) {
-                box.style.display = 'none';
-                return;
-            }
+            if (!matches.length) { box.style.display = 'none'; return; }
             box.innerHTML = matches.map(m => `
                 <div class="autocomplete-item" onclick="addBadge('${m.replace(/'/g, "\\'")}')">
                     <span>${m}</span>
@@ -493,6 +829,7 @@
             }
         }
 
+        /* Data, Offres & Kanban */
         async function loadAllData() {
             const [resOffres, resCands] = await Promise.all([
                 fetch('/api/stages'),
@@ -516,8 +853,14 @@
                 select.value = currentVal;
             }
 
+            syncChatOfferFilter();
             renderOffres();
             renderKanban();
+
+            if (document.getElementById('tab-chat').style.display !== 'none') {
+                renderChatContacts();
+                loadMessages();
+            }
         }
 
         function renderOffres() {
@@ -532,8 +875,14 @@
                     <div class="offre-card">
                         <div>
                             <div class="offre-header">
-                                <span class="badge badge-read">● ${o.statut || 'Active'}</span>
-                                ${o.teletravailAutorise ? '<span class="badge badge-hybrid">Télétravail partiel</span>' : ''}
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <span class="badge badge-read">● ${o.statut || 'Active'}</span>
+                                    ${o.teletravailAutorise ? '<span class="badge badge-hybrid">Télétravail partiel</span>' : ''}
+                                </div>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="icon-btn" title="Modifier l'offre" onclick="openEditOffre(${o.id})">✏️</button>
+                                    <button type="button" class="icon-btn" style="background:#fee2e2;color:var(--danger);" title="Supprimer l'offre" onclick="openDeleteOffre(${o.id})">🗑️</button>
+                                </div>
                             </div>
                             <div class="offre-title">${o.titre}</div>
                             <div style="font-size:0.82rem;color:var(--primary);font-weight:600;margin-bottom:8px;">
@@ -601,7 +950,7 @@
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                             <strong>${c.candidatNom}</strong>
                             <button type="button" class="icon-btn" title="Ouvrir la messagerie avec ${c.candidatNom}"
-                                    onclick="event.stopPropagation(); openChatWithCandidate('${c.candidatNom.replace(/'/g, "\\'")}')">💬</button>
+                                    onclick="event.stopPropagation(); openChatForCandidature(${c.id})">💬</button>
                         </div>
                         <div style="font-size:0.78rem;color:var(--muted);margin:4px 0 8px;">${c.offreTitre}</div>
                         <div>${badgesMini}</div>
@@ -643,7 +992,37 @@
             setTimeout(() => updateStatutById(id, statut), 220);
         }
 
+        /* Stepper & Édition / Suppression Offre */
         function openStepper() {
+            editingOffreId = null;
+            document.getElementById('offre-titre').value = "Stage Développeur .NET MAUI";
+            document.getElementById('offre-type').value = "Stage de fin d'études";
+            document.getElementById('offre-lieu').value = "Grenoble";
+            document.getElementById('offre-wysiwyg').innerHTML = "Participer au développement d'applications mobiles .NET MAUI en suivant le pattern MVVM et collaborer avec l'équipe produit.";
+            document.getElementById('offre-duree').value = 6;
+            document.getElementById('offre-gratification').value = 1200;
+            document.getElementById('offre-teletravail').checked = true;
+            selectedBadges = ["C#", "MVVM"];
+
+            renderSelectedBadges();
+            document.getElementById('stepper-modal').style.display = 'flex';
+            goStep(1);
+        }
+
+        function openEditOffre(offreId) {
+            const offre = offres.find(o => o.id === offreId);
+            if (!offre) return;
+
+            editingOffreId = offre.id;
+            document.getElementById('offre-titre').value = offre.titre || '';
+            document.getElementById('offre-type').value = offre.typeContrat || "Stage de fin d'études";
+            document.getElementById('offre-lieu').value = offre.localisation || '';
+            document.getElementById('offre-wysiwyg').innerText = offre.description || '';
+            document.getElementById('offre-duree').value = offre.dureeMois || 6;
+            document.getElementById('offre-gratification').value = offre.gratification || 1200;
+            document.getElementById('offre-teletravail').checked = !!offre.teletravailAutorise;
+            selectedBadges = [...(offre.badgesCompetences || [])];
+
             renderSelectedBadges();
             document.getElementById('stepper-modal').style.display = 'flex';
             goStep(1);
@@ -696,8 +1075,9 @@
             const wysiwygEl = document.getElementById('offre-wysiwyg');
             const descriptionTexte = wysiwygEl.innerText.trim();
             const payload = {
+                id: editingOffreId || 0,
                 titre: document.getElementById('offre-titre').value.trim(),
-                entreprise: "Entreprise partenaire",
+                entreprise: currentUser?.entreprise || "Sopra Steria",
                 typeContrat: document.getElementById('offre-type').value,
                 localisation: document.getElementById('offre-lieu').value.trim(),
                 description: descriptionTexte,
@@ -708,25 +1088,197 @@
                 badgesCompetences: [...selectedBadges]
             };
 
-            const res = await fetch('/api/stages', {
-                method: 'POST',
+            const isEdit = editingOffreId !== null;
+            const url = isEdit ? `/api/stages/${editingOffreId}` : '/api/stages';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            const created = await res.json();
+            const saved = await res.json();
 
             closePreview();
             closeStepper();
-            showToast("Offre publiée avec succès !");
+            editingOffreId = null;
+
+            showToast(isEdit ? "Offre mise à jour avec succès !" : "Offre publiée avec succès !");
             await loadAllData();
-            if (created && created.id) {
-                document.getElementById('kanban-offre-filter').value = created.id;
+
+            if (!isEdit && saved && saved.id) {
+                document.getElementById('kanban-offre-filter').value = saved.id;
+                switchTab('kanban');
+            } else {
+                switchTab('offres');
             }
-            switchTab('kanban');
         }
 
-        function openChatWithCandidate() {
+        function openDeleteOffre(offreId) {
+            const offre = offres.find(o => o.id === offreId);
+            if (!offre) return;
+
+            deletingOffreId = offre.id;
+            const nbCands = candidatures.filter(c => c.offreStageId === offre.id).length;
+
+            document.getElementById('delete-offre-title').innerText = offre.titre;
+            const warningEl = document.getElementById('delete-offre-warning');
+            if (nbCands > 0) {
+                warningEl.innerText = `Attention : ${nbCands} candidature(s) ont déjà été déposée(s) sur cette offre et seront également supprimée(s).`;
+                warningEl.style.display = 'block';
+            } else {
+                warningEl.style.display = 'none';
+            }
+
+            document.getElementById('delete-offre-modal').style.display = 'flex';
+        }
+
+        function closeDeleteModal() {
+            deletingOffreId = null;
+            document.getElementById('delete-offre-modal').style.display = 'none';
+        }
+
+        async function confirmDeleteOffre() {
+            if (!deletingOffreId) return;
+
+            const res = await fetch(`/api/stages/${deletingOffreId}`, { method: 'DELETE' });
+            if (!res.ok) {
+                showToast("Erreur lors de la suppression de l'offre.");
+                return;
+            }
+
+            closeDeleteModal();
+            showToast("Offre et candidatures associées supprimées.");
+            await loadAllData();
+        }
+
+        /* Messagerie par offre et par contact */
+        function openChatForCandidature(candId) {
+            const c = candidatures.find(item => item.id === candId);
+            if (!c) return;
+
+            activeChatThread = {
+                offreStageId: c.offreStageId,
+                offreTitre: c.offreTitre,
+                candidatNom: c.candidatNom
+            };
+
             switchTab('chat');
+            const offerFilter = document.getElementById('chat-offre-filter');
+            if (offerFilter) offerFilter.value = String(c.offreStageId);
+            renderChatContacts();
+            loadMessages();
+        }
+
+        function syncChatOfferFilter() {
+            const chatSelect = document.getElementById('chat-offre-filter');
+            if (!chatSelect) return;
+            const prev = chatSelect.value;
+            chatSelect.innerHTML = '<option value="">Toutes les offres</option>' +
+                offres.map(o => `<option value="${o.id}">${o.titre}</option>`).join('');
+            if (prev && offres.some(o => String(o.id) === String(prev))) {
+                chatSelect.value = prev;
+            }
+        }
+
+        function onChatOfferFilterChange() {
+            const selectedOfferId = document.getElementById('chat-offre-filter').value;
+            if (activeChatThread && selectedOfferId && String(activeChatThread.offreStageId) !== String(selectedOfferId)) {
+                activeChatThread = null;
+            }
+            renderChatContacts();
+            loadMessages();
+        }
+
+        function renderChatContacts() {
+            const listEl = document.getElementById('chat-contacts-list');
+            const countEl = document.getElementById('chat-contacts-count');
+            const filterOfferId = document.getElementById('chat-offre-filter').value;
+
+            const visibleCands = filterOfferId
+                ? candidatures.filter(c => String(c.offreStageId) === String(filterOfferId))
+                : candidatures;
+
+            const threads = [];
+            const seen = new Set();
+            visibleCands.forEach(c => {
+                const key = `${c.offreStageId}::${c.candidatNom}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    threads.push({
+                        offreStageId: c.offreStageId,
+                        offreTitre: c.offreTitre,
+                        candidatNom: c.candidatNom
+                    });
+                }
+            });
+
+            countEl.innerText = threads.length;
+
+            if (!threads.length) {
+                activeChatThread = null;
+                listEl.innerHTML = '<div style="font-size:0.82rem;color:var(--muted);padding:8px;">Aucun candidat pour cette offre.</div>';
+                updateChatHeader();
+                return;
+            }
+
+            if (!activeChatThread || !threads.some(t => t.offreStageId === activeChatThread.offreStageId && t.candidatNom === activeChatThread.candidatNom)) {
+                activeChatThread = threads[0];
+            }
+
+            listEl.innerHTML = threads.map(t => {
+                const isActive = activeChatThread &&
+                    t.offreStageId === activeChatThread.offreStageId &&
+                    t.candidatNom === activeChatThread.candidatNom;
+                const initials = t.candidatNom.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+
+                return `
+                    <div class="contact-item ${isActive ? 'active' : ''}"
+                         onclick="selectChatThread(${t.offreStageId}, '${t.candidatNom.replace(/'/g, "\\'")}', '${t.offreTitre.replace(/'/g, "\\'")}')">
+                        <div class="avatar" style="background:${isActive ? 'var(--primary)' : 'var(--secondary)'};">${initials}</div>
+                        <div style="overflow:hidden;">
+                            <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.candidatNom}</div>
+                            <div style="font-size:0.74rem;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.offreTitre}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateChatHeader();
+        }
+
+        function selectChatThread(offreStageId, candidatNom, offreTitre) {
+            activeChatThread = { offreStageId, candidatNom, offreTitre };
+            toggleMeetingWidget(false);
+            renderChatContacts();
+            loadMessages();
+        }
+
+        function updateChatHeader() {
+            const nameEl = document.getElementById('chat-active-name');
+            const offerEl = document.getElementById('chat-active-offer');
+            const badgeEl = document.getElementById('chat-status-badge');
+            const inputEl = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('btn-send-chat');
+            const meetBtn = document.getElementById('btn-open-meeting');
+
+            if (!activeChatThread) {
+                nameEl.innerText = "Aucune conversation sélectionnée";
+                offerEl.innerText = "";
+                badgeEl.style.display = 'none';
+                inputEl.disabled = true;
+                sendBtn.disabled = true;
+                meetBtn.disabled = true;
+                return;
+            }
+
+            nameEl.innerText = activeChatThread.candidatNom;
+            offerEl.innerText = `Offre : ${activeChatThread.offreTitre}`;
+            badgeEl.style.display = 'inline-flex';
+            inputEl.disabled = false;
+            inputEl.placeholder = `Écrire un message à ${activeChatThread.candidatNom}...`;
+            sendBtn.disabled = false;
+            meetBtn.disabled = false;
         }
 
         function toggleMeetingWidget(forceState) {
@@ -742,11 +1294,26 @@
         }
 
         async function loadMessages() {
-            const res = await fetch('/api/messages');
-            const msgs = await res.json();
             const box = document.getElementById('chat-messages');
+            if (!activeChatThread) {
+                box.innerHTML = '<div style="color:var(--muted);text-align:center;margin:auto;">Sélectionnez un candidat à gauche pour afficher la conversation.</div>';
+                return;
+            }
+
+            const params = new URLSearchParams({
+                offreId: String(activeChatThread.offreStageId),
+                contact: activeChatThread.candidatNom
+            });
+            const res = await fetch(`/api/messages?${params.toString()}`);
+            const msgs = await res.json();
+
+            if (!msgs.length) {
+                box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">Aucun message échangé avec <strong>${activeChatThread.candidatNom}</strong> pour l'offre <em>${activeChatThread.offreTitre}</em>.</div>`;
+                return;
+            }
+
             box.innerHTML = msgs.map(m => {
-                const isRh = m.expediteur.includes('Valérie') || m.expediteur.includes('RH');
+                const isRh = m.expediteur.includes('Valérie') || m.expediteur.includes('RH') || (currentUser && m.expediteur === currentUser.nomComplet);
                 const dateFormatted = m.dateEntretienProposee
                     ? new Date(m.dateEntretienProposee).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
                     : '';
@@ -770,13 +1337,15 @@
         }
 
         async function sendChatMessage() {
+            if (!activeChatThread) return;
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             if (!text) return;
 
             const payload = {
-                expediteur: "Valérie Perrin",
-                destinataire: "Thomas Dubois",
+                offreStageId: activeChatThread.offreStageId,
+                expediteur: currentUser?.nomComplet || "Valérie Perrin",
+                destinataire: activeChatThread.candidatNom,
                 contenu: text,
                 estInvitationEntretien: false
             };
@@ -790,14 +1359,16 @@
         }
 
         async function sendMeetingInvite() {
+            if (!activeChatThread) return;
             const dateVal = document.getElementById('interview-date').value;
             const timeVal = document.getElementById('interview-time').value || "14:00";
             const isVideo = document.getElementById('interview-video').checked;
 
             const combinedDate = dateVal ? new Date(`${dateVal}T${timeVal}:00`) : new Date(Date.now() + 86400000);
             const payload = {
-                expediteur: "Valérie Perrin",
-                destinataire: "Thomas Dubois",
+                offreStageId: activeChatThread.offreStageId,
+                expediteur: currentUser?.nomComplet || "Valérie Perrin",
+                destinataire: activeChatThread.candidatNom,
                 contenu: isVideo
                     ? "Proposition d'un entretien vidéo avec lien généré automatiquement."
                     : "Proposition d'un créneau d'entretien.",
@@ -830,7 +1401,10 @@
             document.getElementById('page-title').innerText = titles[tab][0];
             document.getElementById('page-subtitle').innerText = titles[tab][1];
 
-            if (tab === 'chat') loadMessages();
+            if (tab === 'chat') {
+                renderChatContacts();
+                loadMessages();
+            }
         }
 
         function showToast(msg) {
@@ -853,7 +1427,13 @@
         conn.start().catch(() => {});
 
         setDefaultTomorrow();
-        loadAllData();
+
+        const savedUser = localStorage.getItem('stageconnect_user');
+        if (savedUser) {
+            applyUserSession(JSON.parse(savedUser));
+        } else {
+            loadAllData();
+        }
     </script>
 </body>
 </html>

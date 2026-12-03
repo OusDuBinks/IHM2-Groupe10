@@ -65,6 +65,49 @@ public class StagesController : ControllerBase
         return CreatedAtAction(nameof(GetOffre), new { id = entity.Id }, dto);
     }
 
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<OffreStageDto>> UpdateOffre(int id, [FromBody] OffreStageDto dto)
+    {
+        var entity = await _db.OffresStages.FindAsync(id);
+        if (entity == null) return NotFound(new { message = "Offre introuvable." });
+
+        entity.Titre = dto.Titre;
+        entity.Entreprise = string.IsNullOrWhiteSpace(dto.Entreprise) ? entity.Entreprise : dto.Entreprise;
+        entity.TypeContrat = dto.TypeContrat;
+        entity.Localisation = dto.Localisation;
+        entity.Description = dto.Description;
+        entity.DureeMois = dto.DureeMois;
+        entity.Gratification = dto.Gratification;
+        entity.TeletravailAutorise = dto.TeletravailAutorise;
+        entity.Statut = string.IsNullOrWhiteSpace(dto.Statut) ? entity.Statut : dto.Statut;
+        entity.BadgesCsv = string.Join(",", dto.BadgesCompetences ?? new List<string>());
+
+        await _db.SaveChangesAsync();
+        return Ok(MapToDto(entity));
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteOffre(int id)
+    {
+        var entity = await _db.OffresStages.FindAsync(id);
+        if (entity == null) return NotFound(new { message = "Offre introuvable." });
+
+        // Supprimer également les candidatures liées à cette offre (évite les erreurs de clé étrangère / données orphelines)
+        var candidaturesLiees = await _db.Candidatures
+            .Where(c => c.OffreStageId == id)
+            .ToListAsync();
+
+        if (candidaturesLiees.Any())
+        {
+            _db.Candidatures.RemoveRange(candidaturesLiees);
+        }
+
+        _db.OffresStages.Remove(entity);
+        await _db.SaveChangesAsync();
+
+        return NoContent();
+    }
+
     private static OffreStageDto MapToDto(OffreStage o) => new()
     {
         Id = o.Id, Titre = o.Titre, Entreprise = o.Entreprise, TypeContrat = o.TypeContrat,
