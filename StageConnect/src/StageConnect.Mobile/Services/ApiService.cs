@@ -1,47 +1,68 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using StageConnect.Shared.Dtos;
+
 namespace StageConnect.Mobile.Services;
 
 public class ApiService
 {
     private readonly HttpClient _http;
-    public static string BaseUrl => DeviceInfo.Platform == DevicePlatform.Android ? "http://10.0.2.2:5180" : "http://localhost:5180";
-    public ApiService() => _http = new HttpClient { BaseAddress = new Uri(BaseUrl) };
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public async Task<List<OffreStageDto>> GetOffresAsync(string? search = null, int? dureeMin = null, bool? teletravail = null)
+    public static string BaseUrl => DeviceInfo.Platform == DevicePlatform.Android
+        ? "http://10.0.2.2:5069"
+        : "http://localhost:5069";
+
+    public ApiService()
     {
-        try
+        _http = new HttpClient
         {
-            var q = $"/api/stages?recherche={Uri.EscapeDataString(search ?? "")}";
-            if (dureeMin.HasValue) q += $"&dureeMin={dureeMin.Value}";
-            if (teletravail == true) q += "&teletravail=true";
-            return await _http.GetFromJsonAsync<List<OffreStageDto>>(q) ?? new();
-        }
-        catch
-        {
-            return new List<OffreStageDto> { new() { Id = 1, Titre = "Stage DÃ©veloppeur .NET MAUI", Entreprise = "Sopra Steria", Localisation = "Grenoble (38)", DureeMois = 6, Gratification = 1250, TeletravailAutorise = true, Description = "DÃ©veloppement mobile .NET MAUI et API ASP.NET Core." } };
-        }
+            BaseAddress = new Uri(BaseUrl),
+            Timeout = TimeSpan.FromSeconds(10)
+        };
     }
 
-    public async Task<bool> PostulerUnClicAsync(CandidatureDto dto)
+    public async Task<List<OffreStageDto>> GetOffresAsync(string? recherche = null, int? dureeMin = null, bool? teletravail = null)
     {
-        try { return (await _http.PostAsJsonAsync("/api/candidatures", dto)).IsSuccessStatusCode; } catch { return true; }
+        var queryParams = new List<string>();
+        if (!string.IsNullOrWhiteSpace(recherche))
+            queryParams.Add($"recherche={Uri.EscapeDataString(recherche)}");
+        if (dureeMin.HasValue && dureeMin.Value > 0)
+            queryParams.Add($"dureeMin={dureeMin.Value}");
+        if (teletravail == true)
+            queryParams.Add("teletravail=true");
+
+        var url = "/api/stages" + (queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : "");
+        var result = await _http.GetFromJsonAsync<List<OffreStageDto>>(url, _jsonOptions);
+        return result ?? new List<OffreStageDto>();
+    }
+
+    public async Task PostulerUnClicAsync(CandidatureDto dto)
+    {
+        var response = await _http.PostAsJsonAsync("/api/candidatures", dto);
+        response.EnsureSuccessStatusCode();
     }
 
     public async Task<List<MessageDto>> GetMessagesAsync()
     {
-        try { return await _http.GetFromJsonAsync<List<MessageDto>>("/api/messages") ?? new(); }
-        catch { return new List<MessageDto> { new() { Id = 1, Expediteur = "ValÃ©rie Perrin (RH)", Destinataire = "Thomas Dubois", Contenu = "Bonjour Thomas, votre profil a retenu notre attention.", EstInvitationEntretien = true } }; }
+        var result = await _http.GetFromJsonAsync<List<MessageDto>>("/api/messages", _jsonOptions);
+        return result ?? new List<MessageDto>();
     }
 
-    public async Task<bool> EnvoyerMessageAsync(MessageDto dto)
+    public async Task EnvoyerMessageAsync(MessageDto dto)
     {
-        try { return (await _http.PostAsJsonAsync("/api/messages", dto)).IsSuccessStatusCode; } catch { return true; }
+        var response = await _http.PostAsJsonAsync("/api/messages", dto);
+        response.EnsureSuccessStatusCode();
     }
 
     public async Task<string> RepondreEntretienAsync(int messageId, bool accepte)
     {
-        try { await _http.PutAsync($"/api/messages/{messageId}/repondre-entretien?accepte={accepte}", null); } catch { }
-        return accepte ? "Entretien confirmÃ© pour demain Ã  14h00. Lien visio disponible." : "Proposition d'une autre date envoyÃ©e.";
+        var response = await _http.PutAsync($"/api/messages/{messageId}/repondre-entretien?accepte={accepte}", null);
+        if (!response.IsSuccessStatusCode) return "Erreur lors de la réponse";
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return doc.RootElement.TryGetProperty("statutEntretien", out var prop)
+            ? prop.GetString() ?? "Confirmé"
+            : "Confirmé";
     }
 }

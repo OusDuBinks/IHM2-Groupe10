@@ -23,14 +23,15 @@
         .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; border-bottom: 1px solid #1e293b; }
         .brand-logo { width: 38px; height: 38px; background: var(--primary); border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; }
         .nav-group { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; }
-        .nav-btn { background: transparent; color: #94a3b8; border: none; padding: 12px 14px; text-align: left; border-radius: 10px; cursor: pointer; font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 10px; transition: all 0.15s; }
+        .nav-btn { background: transparent; color: #94a3b8; border: none; padding: 12px 14px; text-align: left; border-radius: 10px; cursor: pointer; font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; justify-content: space-between; transition: all 0.15s; }
         .nav-btn.active, .nav-btn:hover { background: #1e293b; color: white; }
+        .nav-pill { background: var(--primary); color: white; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
         .user-card { background: #1e293b; padding: 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; }
         .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--secondary); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
 
         /* Main Area */
         main { flex: 1; padding: 28px 32px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
-        .topbar { display: flex; justify-content: space-between; align-items: center; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .topbar h1 { margin: 0; font-size: 1.5rem; font-weight: 700; }
         .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
 
@@ -40,6 +41,7 @@
         .btn-secondary { background: var(--secondary); color: white; }
         .btn-danger { background: var(--danger); color: white; }
         .btn-ghost { background: white; color: var(--slate); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--bg); }
 
         /* KPI Cards */
         .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -47,7 +49,17 @@
         .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
         .kpi-val { font-size: 1.7rem; font-weight: 800; margin-top: 6px; color: var(--dark); }
 
+        /* Grille Mes Offres */
+        .offres-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+        .offre-card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
+        .offre-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .offre-title { font-size: 1.12rem; font-weight: 700; margin: 4px 0; color: var(--dark); }
+        .offre-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--slate); }
+        .offre-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .offre-footer { border-top: 1px solid var(--border); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+
         /* Kanban */
+        .filter-bar { display: flex; align-items: center; gap: 12px; background: white; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); }
         .kanban-board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 14px; align-items: start; }
         .kanban-col { background: #e2e8f080; border-radius: 14px; padding: 12px; min-height: 480px; border: 2px dashed transparent; transition: 0.15s; }
         .kanban-col.drag-over { border-color: var(--primary); background: var(--primary-light); }
@@ -59,6 +71,7 @@
         .cand-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,23,42,0.08); }
         .badge { display: inline-block; background: var(--primary-light); color: var(--primary-hover); padding: 3px 9px; border-radius: 8px; font-size: 0.74rem; margin: 2px 3px 0 0; font-weight: 600; }
         .badge-read { background: #dcfce7; color: #166534; }
+        .badge-hybrid { background: #eef2ff; color: #4338ca; }
 
         /* Drawer */
         .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(2px); z-index: 40; }
@@ -93,19 +106,28 @@
                 <div class="brand-logo">SC</div>
                 <div>
                     <div style="font-weight:700;font-size:1.05rem;">StageConnect</div>
-                    <div style="font-size:0.75rem;color:#94a3b8;">Espace Recruteur</div>
+                    <div style="font-size:0.75rem;color:#94a3b8;">Espace Responsable RH</div>
                 </div>
             </div>
             <div class="nav-group">
-                <button id="nav-kanban" class="nav-btn active" onclick="switchTab('kanban')">📋 Pipeline Kanban</button>
-                <button id="nav-chat" class="nav-btn" onclick="switchTab('chat')">💬 Messagerie & Visio</button>
+                <button id="nav-offres" class="nav-btn active" onclick="switchTab('offres')">
+                    <span>💼 Mes Offres</span>
+                    <span class="nav-pill" id="badge-nb-offres">0</span>
+                </button>
+                <button id="nav-kanban" class="nav-btn" onclick="switchTab('kanban')">
+                    <span>📋 Pipeline Kanban</span>
+                    <span class="nav-pill" id="badge-nb-cands">0</span>
+                </button>
+                <button id="nav-chat" class="nav-btn" onclick="switchTab('chat')">
+                    <span>💬 Messagerie & Visio</span>
+                </button>
             </div>
         </div>
         <div class="user-card">
             <div class="avatar">VP</div>
             <div>
                 <div style="font-size:0.9rem;font-weight:600;">Valérie Perrin</div>
-                <div style="font-size:0.75rem;color:#94a3b8;">Sopra Steria • RH</div>
+                <div style="font-size:0.75rem;color:#94a3b8;">Sopra Steria • Responsable RH</div>
             </div>
         </div>
     </aside>
@@ -115,26 +137,37 @@
 
         <div class="topbar">
             <div>
-                <h1>Recrutement — Stage Développeur .NET MAUI</h1>
-                <p>Suivi temps réel des candidatures 1-Clic et planification des entretiens</p>
+                <h1 id="page-title">Mes Offres de Stage</h1>
+                <p id="page-subtitle">Gérez vos offres actives, suivez leur visibilité et accédez aux candidatures reçues</p>
             </div>
-            <button class="btn btn-primary" onclick="openStepper()">+ Publier une offre</button>
+            <button class="btn btn-primary" onclick="openStepper()">+ Publier une nouvelle offre</button>
         </div>
 
         <!-- KPIs -->
         <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Offres actives</div><div class="kpi-val" id="kpi-offres" style="color:var(--primary);">0</div></div>
             <div class="kpi-card"><div class="kpi-label">Total Candidatures</div><div class="kpi-val" id="kpi-total">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Nouvelles à traiter</div><div class="kpi-val" id="kpi-new" style="color:var(--primary);">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Nouvelles à traiter</div><div class="kpi-val" id="kpi-new" style="color:var(--warning);">0</div></div>
             <div class="kpi-card"><div class="kpi-label">Entretiens planifiés</div><div class="kpi-val" id="kpi-interview" style="color:var(--secondary);">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Offres acceptées</div><div class="kpi-val" id="kpi-accepted" style="color:var(--success);">0</div></div>
         </div>
 
-        <!-- Onglet Kanban -->
-        <section id="tab-kanban">
+        <!-- Onglet 1 : Mes Offres -->
+        <section id="tab-offres">
+            <div class="offres-grid" id="offres-container"></div>
+        </section>
+
+        <!-- Onglet 2 : Kanban -->
+        <section id="tab-kanban" style="display:none;">
+            <div class="filter-bar" style="margin-bottom:14px;">
+                <span style="font-weight:600;font-size:0.9rem;">Filtrer par offre :</span>
+                <select id="kanban-offre-filter" onchange="renderKanban()" style="width:auto;min-width:280px;margin:0;">
+                    <option value="">Toutes les offres</option>
+                </select>
+            </div>
             <div class="kanban-board" id="kanban-container"></div>
         </section>
 
-        <!-- Onglet Messagerie -->
+        <!-- Onglet 3 : Messagerie -->
         <section id="tab-chat" style="display:none;">
             <div class="chat-shell">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -218,7 +251,7 @@
 
             <div id="step-1">
                 <label>Titre du poste</label>
-                <input id="offre-titre" value="Stage Développeur .NET MAUI" />
+                <input id="offre-titre" value="Stage Développeur Fullstack .NET / React" />
                 <label>Type de contrat</label>
                 <select id="offre-type"><option>Stage de fin d'études</option><option>Stage Master 1</option><option>Alternance</option></select>
                 <label>Localisation</label>
@@ -232,6 +265,8 @@
             <div id="step-2" style="display:none;">
                 <label>Description des missions</label>
                 <textarea id="offre-desc" rows="4">Développement d'applications mobiles cross-platform en .NET MAUI (XAML/MVVM) et intégration d'API temps réel SignalR.</textarea>
+                <label>Durée (en mois)</label>
+                <input type="number" id="offre-duree" value="6" min="2" max="12" />
                 <label>Compétences clés (séparées par des virgules)</label>
                 <input id="offre-badges" value="C#,MVVM,.NET MAUI,SQL,SignalR" />
                 <div style="display:flex;justify-content:space-between;">
@@ -257,16 +292,87 @@
 
     <script>
         const cols = ["Nouvelles", "En revue", "Entretien", "Acceptées", "Refusées"];
-        let candidatures = [], selectedCandidature = null, draggedId = null;
+        let offres = [], candidatures = [], selectedCandidature = null, draggedId = null;
 
-        async function loadKanban() {
-            const res = await fetch('/api/candidatures');
-            candidatures = await res.json();
+        async function loadAllData() {
+            const [resOffres, resCands] = await Promise.all([
+                fetch('/api/stages'),
+                fetch('/api/candidatures')
+            ]);
+            offres = await resOffres.json();
+            candidatures = await resCands.json();
 
+            // Mise à jour des KPIs et pastilles
+            document.getElementById('kpi-offres').innerText = offres.length;
+            document.getElementById('badge-nb-offres').innerText = offres.length;
+            document.getElementById('badge-nb-cands').innerText = candidatures.length;
             document.getElementById('kpi-total').innerText = candidatures.length;
             document.getElementById('kpi-new').innerText = candidatures.filter(c => c.statutKanban === 'Nouvelles').length;
             document.getElementById('kpi-interview').innerText = candidatures.filter(c => c.statutKanban === 'Entretien').length;
-            document.getElementById('kpi-accepted').innerText = candidatures.filter(c => c.statutKanban === 'Acceptées').length;
+
+            // Alimenter le filtre d'offres dans le Kanban
+            const select = document.getElementById('kanban-offre-filter');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">Toutes les offres (' + candidatures.length + ')</option>' +
+                offres.map(o => `<option value="${o.id}">${o.titre}</option>`).join('');
+            select.value = currentVal;
+
+            renderOffres();
+            renderKanban();
+        }
+
+        function renderOffres() {
+            const container = document.getElementById('offres-container');
+            if (!offres.length) {
+                container.innerHTML = '<p style="color:var(--muted);">Aucune offre publiée pour le moment. Cliquez sur "+ Publier une nouvelle offre".</p>';
+                return;
+            }
+            container.innerHTML = offres.map(o => {
+                const nbCands = candidatures.filter(c => c.offreStageId === o.id).length;
+                return `
+                    <div class="offre-card">
+                        <div>
+                            <div class="offre-header">
+                                <span class="badge badge-read">● ${o.statut || 'Active'}</span>
+                                ${o.teletravailAutorise ? '<span class="badge badge-hybrid">🏠 Télétravail</span>' : ''}
+                            </div>
+                            <div class="offre-title">${o.titre}</div>
+                            <div style="font-size:0.82rem;color:var(--primary);font-weight:600;margin-bottom:8px;">
+                                ${o.entreprise} • ${o.typeContrat}
+                            </div>
+                            <div class="offre-meta" style="margin-bottom:10px;">
+                                <span>📍 ${o.localisation}</span>
+                                <span>⏳ ${o.dureeMois} mois</span>
+                                <span>💶 <strong>${o.gratification} €/m</strong></span>
+                                <span>👁️ ${o.nombreVues} vues</span>
+                            </div>
+                            <div class="offre-desc">${o.description}</div>
+                            <div style="margin-top:10px;">
+                                ${(o.badgesCompetences || []).map(b => `<span class="badge">${b}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="offre-footer">
+                            <span style="font-size:0.85rem;font-weight:700;color:var(--slate);">
+                                👤 ${nbCands} candidature(s)
+                            </span>
+                            <button class="btn btn-ghost" style="padding:7px 12px;font-size:0.82rem;" onclick="filterKanbanByOffer(${o.id})">
+                                Voir les candidats →
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterKanbanByOffer(offreId) {
+            document.getElementById('kanban-offre-filter').value = offreId;
+            switchTab('kanban');
+            renderKanban();
+        }
+
+        function renderKanban() {
+            const filterId = document.getElementById('kanban-offre-filter').value;
+            const filtered = filterId ? candidatures.filter(c => String(c.offreStageId) === String(filterId)) : candidatures;
 
             const board = document.getElementById('kanban-container');
             board.innerHTML = '';
@@ -282,7 +388,7 @@
                     if (draggedId) await updateStatutById(draggedId, col);
                 };
 
-                const items = candidatures.filter(c => c.statutKanban === col);
+                const items = filtered.filter(c => c.statutKanban === col);
                 div.innerHTML = `<div class="col-header"><span class="col-title">${col}</span><span class="col-count">${items.length}</span></div>`;
 
                 items.forEach(c => {
@@ -324,7 +430,7 @@
         async function updateStatutById(id, statut) {
             await fetch(`/api/candidatures/${id}/statut?nouveauStatut=${encodeURIComponent(statut)}&cvConsulte=true`, { method: 'PUT' });
             showToast(`Candidature déplacée vers "${statut}"`);
-            await loadKanban();
+            await loadAllData();
         }
 
         async function moveCandidate(statut) {
@@ -350,14 +456,17 @@
                 typeContrat: document.getElementById('offre-type').value,
                 localisation: document.getElementById('offre-lieu').value,
                 description: document.getElementById('offre-desc').value,
-                dureeMois: 6,
+                dureeMois: parseInt(document.getElementById('offre-duree').value || 6),
                 gratification: parseFloat(document.getElementById('offre-gratification').value || 1250),
                 teletravailAutorise: document.getElementById('offre-teletravail').checked,
+                statut: "Active",
                 badgesCompetences: document.getElementById('offre-badges').value.split(',').map(s => s.trim()).filter(Boolean)
             };
             await fetch('/api/stages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             closeStepper();
-            showToast("✅ Offre publiée sur l'application mobile !");
+            showToast("✅ Offre publiée et visible dans Mes Offres & sur Mobile !");
+            await loadAllData();
+            switchTab('offres');
         }
 
         async function loadMessages() {
@@ -398,10 +507,20 @@
         }
 
         function switchTab(tab) {
+            document.getElementById('tab-offres').style.display = tab === 'offres' ? 'block' : 'none';
             document.getElementById('tab-kanban').style.display = tab === 'kanban' ? 'block' : 'none';
             document.getElementById('tab-chat').style.display = tab === 'chat' ? 'block' : 'none';
-            document.getElementById('nav-kanban').classList.toggle('active', tab === 'kanban');
-            document.getElementById('nav-chat').classList.toggle('active', tab === 'chat');
+
+            ['offres', 'kanban', 'chat'].forEach(t => document.getElementById('nav-' + t).classList.toggle('active', t === tab));
+
+            const titles = {
+                offres: ["Mes Offres de Stage", "Gérez vos offres actives, suivez leur visibilité et accédez aux candidatures reçues"],
+                kanban: ["Pipeline des Candidatures", "Glissez-déposez les candidats entre les étapes de recrutement"],
+                chat: ["Messagerie & Entretiens Visio", "Échangez en direct avec les candidats et planifiez vos créneaux"]
+            };
+            document.getElementById('page-title').innerText = titles[tab][0];
+            document.getElementById('page-subtitle').innerText = titles[tab][1];
+
             if (tab === 'chat') loadMessages();
         }
 
@@ -415,10 +534,10 @@
         const conn = new signalR.HubConnectionBuilder().withUrl("/chathub").withAutomaticReconnect().build();
         conn.on("RecevoirMessage", () => loadMessages());
         conn.on("MiseAJourEntretien", () => loadMessages());
-        conn.on("NouvelleCandidatureRecue", () => { showToast("⚡ Nouvelle candidature 1-Clic reçue !"); loadKanban(); });
+        conn.on("NouvelleCandidatureRecue", () => { showToast("⚡ Nouvelle candidature 1-Clic reçue !"); loadAllData(); });
         conn.start();
 
-        loadKanban();
+        loadAllData();
     </script>
 </body>
 </html>
