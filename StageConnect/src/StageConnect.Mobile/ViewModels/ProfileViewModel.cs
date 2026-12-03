@@ -1,103 +1,174 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using StageConnect.Mobile.Services;
+using StageConnect.Shared.Dtos;
 
 namespace StageConnect.Mobile.ViewModels;
 
 public class ProfileViewModel : BaseViewModel
 {
-    private string _nomComplet = "Thomas Dubois";
-    private string _diplome = "Master 1 Informatique — UGA";
-    private string _cvFileName = "Aucun CV importé";
-    private string _cvFileSize = string.Empty;
-    private double _jaugeCompletion = 0.25;
+    private readonly ApiService _api;
+    private string _nomComplet = string.Empty;
+    private string _emailUniversitaire = string.Empty;
+    private string _diplome = string.Empty;
+    private string _etablissement = string.Empty;
+    private string _cvPdfFileName = "Aucun CV importé";
+    private int _tauxCompletion = 70;
     private string _nouveauBadge = string.Empty;
-    private bool _cvImporte;
+    private string _messageSucces = string.Empty;
 
-    public string NomComplet { get => _nomComplet; set => SetProperty(ref _nomComplet, value); }
-    public string Diplome { get => _diplome; set => SetProperty(ref _diplome, value); }
-    public string CvFileName { get => _cvFileName; set => SetProperty(ref _cvFileName, value); }
-    public string CvFileSize { get => _cvFileSize; set => SetProperty(ref _cvFileSize, value); }
-    public double JaugeCompletion { get => _jaugeCompletion; set => SetProperty(ref _jaugeCompletion, value); }
-    public string NouveauBadge { get => _nouveauBadge; set => SetProperty(ref _nouveauBadge, value); }
-    public bool CvImporte { get => _cvImporte; set => SetProperty(ref _cvImporte, value); }
-    public ObservableCollection<string> Badges { get; } = new();
-
-    public ICommand ImporterCvCommand { get; }
-    public ICommand AjouterBadgeCommand { get; }
-    public ICommand EnregistrerProfilCommand { get; }
-
-    public ProfileViewModel()
+    public string NomComplet
     {
-        StatusMessage = "Importez votre CV au format PDF pour activer la candidature 1-Clic.";
-
-        ImporterCvCommand = new Command(async () => await ImporterCvAsync());
-
-        AjouterBadgeCommand = new Command(() =>
+        get => _nomComplet;
+        set
         {
-            if (string.IsNullOrWhiteSpace(NouveauBadge)) return;
-            var tag = NouveauBadge.Trim();
-            if (!Badges.Contains(tag))
-            {
-                Badges.Add(tag);
-                JaugeCompletion = Math.Min(1.0, JaugeCompletion + 0.10);
-            }
-            NouveauBadge = string.Empty;
-        });
-
-        EnregistrerProfilCommand = new Command(() =>
-        {
-            if (!CvImporte)
-            {
-                StatusMessage = "⚠️ Veuillez d'abord importer un CV PDF avant d'enregistrer.";
-                return;
-            }
-            JaugeCompletion = 1.0;
-            StatusMessage = "✅ Profil complété à 100 % ! Votre CV est prêt pour la candidature 1-Clic.";
-        });
+            if (SetProperty(ref _nomComplet, value))
+                OnPropertyChanged(nameof(Initiales));
+        }
     }
 
-    private async Task ImporterCvAsync()
+    public string Initiales
     {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(NomComplet)) return "ET";
+            var parts = NomComplet.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpper()
+                : parts[0][..Math.Min(2, parts[0].Length)].ToUpper();
+        }
+    }
+
+    public string EmailUniversitaire
+    {
+        get => _emailUniversitaire;
+        set => SetProperty(ref _emailUniversitaire, value);
+    }
+
+    public string Diplome
+    {
+        get => _diplome;
+        set => SetProperty(ref _diplome, value);
+    }
+
+    public string Etablissement
+    {
+        get => _etablissement;
+        set => SetProperty(ref _etablissement, value);
+    }
+
+    public string CvPdfFileName
+    {
+        get => _cvPdfFileName;
+        set => SetProperty(ref _cvPdfFileName, value);
+    }
+
+    public int TauxCompletion
+    {
+        get => _tauxCompletion;
+        set
+        {
+            if (SetProperty(ref _tauxCompletion, value))
+                OnPropertyChanged(nameof(ProgressionRatio));
+        }
+    }
+
+    public double ProgressionRatio => Math.Clamp(TauxCompletion / 100.0, 0.0, 1.0);
+
+    public string NouveauBadge
+    {
+        get => _nouveauBadge;
+        set => SetProperty(ref _nouveauBadge, value);
+    }
+
+    public string MessageSucces
+    {
+        get => _messageSucces;
+        set => SetProperty(ref _messageSucces, value);
+    }
+
+    public ObservableCollection<string> Badges { get; } = new();
+
+    public ICommand AjouterBadgeCommand { get; }
+    public ICommand SupprimerBadgeCommand { get; }
+    public ICommand EnregistrerProfilCommand { get; }
+
+    public ProfileViewModel() : this(new ApiService())
+    {
+    }
+
+    public ProfileViewModel(ApiService api)
+    {
+        _api = api;
+        AjouterBadgeCommand = new Command(AjouterBadge);
+        SupprimerBadgeCommand = new Command<string>(SupprimerBadge);
+        EnregistrerProfilCommand = new Command(async () => await EnregistrerProfilAsync());
+        ChargerDepuisSession();
+    }
+
+    public void ChargerDepuisSession()
+    {
+        var user = ApiService.UtilisateurConnecte;
+        if (user == null) return;
+
+        NomComplet = user.NomComplet;
+        EmailUniversitaire = user.Email;
+        Diplome = user.Diplome;
+        Etablissement = user.Etablissement;
+        CvPdfFileName = Preferences.Default.Get($"Cv_{user.EtudiantId}", user.CvPdfFileName);
+        TauxCompletion = user.TauxCompletion;
+
+        Badges.Clear();
+        foreach (var b in user.BadgesTechniques)
+            Badges.Add(b);
+    }
+
+    private void AjouterBadge()
+    {
+        var badge = NouveauBadge?.Trim();
+        if (string.IsNullOrWhiteSpace(badge)) return;
+
+        if (!Badges.Any(b => b.Equals(badge, StringComparison.OrdinalIgnoreCase)))
+            Badges.Add(badge);
+
+        NouveauBadge = string.Empty;
+    }
+
+    private void SupprimerBadge(string? badge)
+    {
+        if (string.IsNullOrWhiteSpace(badge)) return;
+        Badges.Remove(badge);
+    }
+
+    public async Task EnregistrerProfilAsync()
+    {
+        var user = ApiService.UtilisateurConnecte;
+        if (user == null) return;
+
+        StatusMessage = string.Empty;
+        MessageSucces = string.Empty;
+        IsBusy = true;
+
         try
         {
-            IsBusy = true;
-            StatusMessage = "Ouverture du sélecteur de fichiers PDF...";
-
-            var result = await FilePicker.Default.PickAsync(new PickOptions
+            var maj = await _api.MettreAJourProfilAsync(user.EtudiantId, new UpdateProfileRequestDto
             {
-                PickerTitle = "Sélectionner votre CV (format PDF)",
-                FileTypes = FilePickerFileType.Pdf
+                NomComplet = NomComplet,
+                Email = EmailUniversitaire,
+                Diplome = Diplome,
+                Etablissement = Etablissement,
+                BadgesTechniques = Badges.ToList()
             });
 
-            if (result == null)
+            if (maj != null)
             {
-                StatusMessage = "Sélection annulée.";
-                return;
+                TauxCompletion = maj.TauxCompletion;
+                MessageSucces = "✅ Profil enregistré avec succès !";
             }
-
-            if (!result.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
-            {
-                StatusMessage = "⚠️ Format invalide : veuillez sélectionner un fichier .pdf";
-                return;
-            }
-
-            using var stream = await result.OpenReadAsync();
-            var tailleKo = Math.Max(1, stream.Length / 1024);
-
-            CvFileName = result.FileName;
-            CvFileSize = $"{tailleKo} Ko • Vérifié";
-            CvImporte = true;
-
-            Badges.Clear();
-            foreach (var b in new[] { "C#", ".NET MAUI", "SQL", "Git", "Anglais B2" })
-                Badges.Add(b);
-
-            JaugeCompletion = 0.85;
-            StatusMessage = $"✅ CV « {result.FileName} » ({tailleKo} Ko) analysé avec succès !";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Erreur lors de l'import du CV : {ex.Message}";
+            StatusMessage = ex.Message;
         }
         finally
         {

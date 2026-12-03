@@ -1,67 +1,69 @@
-﻿using StageConnect.Mobile.Services;
+﻿using Microsoft.Extensions.DependencyInjection;
+using StageConnect.Mobile.Services;
 using StageConnect.Shared.Dtos;
 
 namespace StageConnect.Mobile.Views;
 
+[QueryProperty(nameof(Offre), "Offre")]
 public partial class OfferDetailPage : ContentPage
 {
-    private readonly OffreStageDto _offre;
-    private readonly ApiService _api = new();
+    private readonly ApiService _api;
+    private OffreStageDto? _offre;
 
-    public OfferDetailPage(OffreStageDto offre)
+    public OffreStageDto? Offre
     {
-        InitializeComponent();
-        _offre = offre;
-
-        EntrepriseLabel.Text = offre.Entreprise.ToUpperInvariant();
-        TitreLabel.Text = offre.Titre;
-        ContratLieuLabel.Text = $"{offre.TypeContrat} • {offre.Localisation}";
-        DureeLabel.Text = $"{offre.DureeMois} mois";
-        GratificationLabel.Text = $"{offre.Gratification:F0} €/m";
-        TeletravailLabel.Text = offre.TeletravailAutorise ? "Hybride" : "Présentiel";
-        DescriptionLabel.Text = offre.Description;
-
-        foreach (var badge in offre.BadgesCompetences)
+        get => _offre;
+        set
         {
-            BadgesFlex.Children.Add(new Border
+            _offre = value;
+            if (_offre != null)
             {
-                Margin = new Thickness(0, 0, 8, 8),
-                Padding = new Thickness(12, 6),
-                BackgroundColor = Color.FromArgb("#E0F2FE"),
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
-                Content = new Label
-                {
-                    Text = badge,
-                    TextColor = Color.FromArgb("#0369A1"),
-                    FontSize = 13,
-                    FontAttributes = FontAttributes.Bold
-                }
-            });
+                EntrepriseLabel.Text = $"{_offre.Entreprise} • {_offre.TypeContrat}";
+                TitreLabel.Text = _offre.Titre;
+                MetaLabel.Text = $"📍 {_offre.Localisation}  •  ⏳ {_offre.DureeMois} mois  •  💶 {_offre.Gratification:F0} €/mois";
+                DescriptionLabel.Text = _offre.Description;
+            }
         }
     }
 
-    private void OnOpenBottomSheetClicked(object sender, EventArgs e) => BottomSheetFrame.IsVisible = true;
-    private void OnCloseBottomSheetClicked(object sender, EventArgs e) => BottomSheetFrame.IsVisible = false;
-
-    private async void OnConfirmApplicationClicked(object sender, EventArgs e)
+    public OfferDetailPage() : this(
+        IPlatformApplication.Current?.Services.GetService<ApiService>()
+        ?? new ApiService())
     {
-        await _api.PostulerUnClicAsync(new CandidatureDto
-        {
-            OffreStageId = _offre.Id,
-            OffreTitre = _offre.Titre,
-            Entreprise = _offre.Entreprise,
-            CandidatId = 1,
-            CandidatNom = "Thomas Dubois",
-            CandidatCvFileName = "thomas_dubois_cv.pdf",
-            MessageAccompagnement = MessageOptionnelEntry.Text ?? ""
-        });
+    }
 
-        BottomSheetFrame.IsVisible = false;
-        StickyPostulerBtn.IsEnabled = false;
-        StickyPostulerBtn.Text = "✓ Candidature envoyée";
-        StickyPostulerBtn.BackgroundColor = Color.FromArgb("#94A3B8");
-        FeedbackLabel.Text = $"✅ Candidature transmise à {_offre.Entreprise} ! Vous pouvez suivre son avancement.";
-        FeedbackBanner.IsVisible = true;
+    public OfferDetailPage(ApiService api)
+    {
+        InitializeComponent();
+        _api = api;
+    }
+
+    private async void OnPostulerClicked(object sender, EventArgs e)
+    {
+        if (_offre == null) return;
+
+        try
+        {
+            var user = ApiService.UtilisateurConnecte;
+            await _api.PostulerUnClicAsync(new CandidatureDto
+            {
+                OffreStageId = _offre.Id,
+                OffreTitre = _offre.Titre,
+                CandidatId = user?.EtudiantId ?? 1,
+                CandidatNom = user?.NomComplet ?? "Étudiant",
+                CandidatCvFileName = user != null
+                    ? Preferences.Default.Get($"Cv_{user.EtudiantId}", user.CvPdfFileName)
+                    : "cv_etudiant.pdf",
+                CandidatBadges = user?.BadgesTechniques ?? ["C#", ".NET MAUI", "SQL"],
+                MessageAccompagnement = MessageEditor.Text ?? string.Empty,
+                StatutKanban = "Nouvelles",
+                DateEnvoi = DateTime.Now
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusLabel.TextColor = Color.FromArgb("#EF4444");
+            StatusLabel.Text = $"Erreur lors de l'envoi : {ex.Message}";
+        }
     }
 }

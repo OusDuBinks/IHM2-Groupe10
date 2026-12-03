@@ -2,67 +2,103 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.ChatPage"
-             Title="Messages" BackgroundColor="{StaticResource PageBackground}">
+             x:Name="RootChatPage"
+             Title="Chat RH"
+             BackgroundColor="#F8FAFC">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="12" RowSpacing="10">
 
-        <!-- En-tête Interlocuteur RH -->
-        <Border Grid.Row="0" BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
-                Padding="16,12">
-            <HorizontalStackLayout Spacing="12">
-                <Border WidthRequest="42" HeightRequest="42" StrokeShape="RoundRectangle 21"
-                        BackgroundColor="{StaticResource SecondaryLight}" StrokeThickness="0">
-                    <Label Text="VP" FontAttributes="Bold" TextColor="{StaticResource Secondary}"
-                           HorizontalOptions="Center" VerticalOptions="Center" />
-                </Border>
-                <VerticalStackLayout VerticalOptions="Center">
-                    <Label Text="Valérie Perrin" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
-                    <Label Text="Chargée RH • Sopra Steria" FontSize="12" TextColor="{StaticResource Success}" FontAttributes="Bold" />
-                </VerticalStackLayout>
-            </HorizontalStackLayout>
+        <!-- Sélecteur multi-recruteurs -->
+        <Border Grid.Row="0" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="12,6">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Conversation avec le recruteur :" FontSize="12" TextColor="#64748B" />
+                <Picker ItemsSource="{Binding Recruteurs}"
+                        SelectedItem="{Binding RecruteurSelectionne}"
+                        TextColor="#0F172A"
+                        FontAttributes="Bold" />
+            </VerticalStackLayout>
         </Border>
 
-        <!-- Liste des Messages -->
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Messages}" Margin="14,10">
+        <!-- Liste des messages de la conversation active -->
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Messages}">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24">
+                    <Label Text="Aucun message dans cette conversation."
+                           TextColor="#64748B"
+                           FontSize="14"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Margin="0,0,0,12" Padding="14" StrokeShape="RoundRectangle 14"
-                            BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}">
-                        <VerticalStackLayout Spacing="8">
+                    <Border Margin="0,5" Padding="12" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 14">
+                        <VerticalStackLayout Spacing="6">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding Expediteur}" FontAttributes="Bold" FontSize="13"
-                                       TextColor="{StaticResource Primary}" />
-                                <Label Grid.Column="1" Text="{Binding Horodatage, StringFormat='{0:HH:mm}'}"
-                                       FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                <Label Grid.Column="0"
+                                       Text="{Binding Expediteur}"
+                                       FontAttributes="Bold"
+                                       FontSize="13"
+                                       TextColor="#4F46E5" />
+                                <Label Grid.Column="1"
+                                       Text="{Binding Horodatage, StringFormat='{0:dd/MM HH:mm}'}"
+                                       FontSize="11"
+                                       TextColor="#94A3B8" />
                             </Grid>
 
-                            <Label Text="{Binding Contenu}" FontSize="14" TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="{Binding Contenu}" FontSize="15" TextColor="#1E293B" />
 
-                            <!-- Carte spéciale Invitation Entretien -->
-                            <Border IsVisible="{Binding EstInvitationEntretien}" Padding="14"
-                                    BackgroundColor="{StaticResource SecondaryLight}" Stroke="{StaticResource Secondary}"
-                                    StrokeShape="RoundRectangle 12">
+                            <!-- Carte Proposition Visio -->
+                            <Border IsVisible="{Binding EstInvitationEntretien}"
+                                    BackgroundColor="#EEF2FF"
+                                    Stroke="#C7D2FE"
+                                    StrokeShape="RoundRectangle 10"
+                                    Padding="10">
                                 <VerticalStackLayout Spacing="8">
-                                    <Label Text="📅 Invitation à un entretien Visio" FontAttributes="Bold"
-                                           FontSize="14" TextColor="{StaticResource Secondary}" />
-                                    <Label Text="{Binding DateEntretienProposee, StringFormat='Créneau proposé : {0:dddd dd MMMM à HH:mm}'}"
-                                           FontSize="13" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
-                                    <Label Text="{Binding StatutEntretien}" FontSize="12"
-                                           TextColor="{StaticResource TextSecondary}" />
-                                    <Label Text="{Binding LienVisio}" FontSize="12" TextColor="{StaticResource Primary}"
-                                           TextDecorations="Underline" />
+                                    <Label Text="{Binding DateEntretienProposee, StringFormat='📅 Créneau visio : {0:dd/MM/yyyy à HH:mm}'}"
+                                           FontAttributes="Bold"
+                                           TextColor="#3730A3" />
 
-                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,4,0,0">
-                                        <Button Text="✓ Accepter" BackgroundColor="{StaticResource Success}"
-                                                TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="42"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.AccepterEntretienCommand}"
+                                    <!-- Boutons visibles UNIQUEMENT si StatutEntretien == "En attente" -->
+                                    <HorizontalStackLayout Spacing="10" IsVisible="False">
+                                        <HorizontalStackLayout.Triggers>
+                                            <DataTrigger TargetType="HorizontalStackLayout" Binding="{Binding StatutEntretien}" Value="En attente">
+                                                <Setter Property="IsVisible" Value="True" />
+                                            </DataTrigger>
+                                        </HorizontalStackLayout.Triggers>
+
+                                        <Button Text="✓ Accepter"
+                                                BackgroundColor="#10B981"
+                                                TextColor="White"
+                                                FontAttributes="Bold"
+                                                CornerRadius="8"
+                                                HeightRequest="38"
+                                                Command="{Binding Source={x:Reference RootChatPage}, Path=BindingContext.AccepterEntretienCommand}"
                                                 CommandParameter="{Binding .}" />
-                                        <Button Grid.Column="1" Text="Autre date" BackgroundColor="White"
-                                                TextColor="{StaticResource TextPrimary}" BorderColor="{StaticResource BorderSubtle}"
-                                                BorderWidth="1" CornerRadius="8" HeightRequest="42"
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.AutreDateEntretienCommand}"
+                                        <Button Text="✕ Refuser"
+                                                BackgroundColor="#EF4444"
+                                                TextColor="White"
+                                                FontAttributes="Bold"
+                                                CornerRadius="8"
+                                                HeightRequest="38"
+                                                Command="{Binding Source={x:Reference RootChatPage}, Path=BindingContext.RefuserEntretienCommand}"
                                                 CommandParameter="{Binding .}" />
-                                    </Grid>
+                                    </HorizontalStackLayout>
+
+                                    <!-- Badge affiché dès que l'invitation n'est plus "En attente" -->
+                                    <Label IsVisible="True"
+                                           Text="{Binding StatutEntretien, StringFormat='Statut : {0}'}"
+                                           TextColor="#059669"
+                                           FontAttributes="Bold">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding StatutEntretien}" Value="En attente">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding StatutEntretien}" Value="Refusé">
+                                                <Setter Property="TextColor" Value="#DC2626" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
                                 </VerticalStackLayout>
                             </Border>
                         </VerticalStackLayout>
@@ -71,19 +107,21 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <!-- Zone de saisie -->
-        <Border Grid.Row="2" BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
-                Padding="12,10">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <Border BackgroundColor="{StaticResource PageBackground}" Stroke="{StaticResource BorderSubtle}"
-                        StrokeShape="RoundRectangle 22" Padding="14,0">
-                    <Entry Placeholder="Écrire un message..." Text="{Binding TexteMessage}"
-                           HeightRequest="46" TextColor="{StaticResource TextPrimary}" />
-                </Border>
-                <Button Grid.Column="1" Text="Envoyer" Command="{Binding EnvoyerMessageCommand}"
-                        BackgroundColor="{StaticResource Primary}" TextColor="White"
-                        FontAttributes="Bold" CornerRadius="22" HeightRequest="46" Padding="18,0" />
-            </Grid>
-        </Border>
+        <!-- Barre d'envoi -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Entry Grid.Column="0"
+                   Placeholder="Écrire au recruteur..."
+                   Text="{Binding NouveauMessage}"
+                   BackgroundColor="White"
+                   TextColor="#0F172A" />
+            <Button Grid.Column="1"
+                    Text="Envoyer"
+                    Command="{Binding EnvoyerMessageCommand}"
+                    BackgroundColor="#4F46E5"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="10" />
+        </Grid>
+
     </Grid>
 </ContentPage>

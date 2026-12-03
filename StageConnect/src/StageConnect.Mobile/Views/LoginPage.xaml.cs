@@ -1,18 +1,115 @@
-﻿namespace StageConnect.Mobile.Views;
+﻿using Microsoft.Extensions.DependencyInjection;
+using StageConnect.Mobile.Services;
+using StageConnect.Shared.Dtos;
+
+namespace StageConnect.Mobile.Views;
 
 public partial class LoginPage : ContentPage
 {
-    public LoginPage() => InitializeComponent();
+    private readonly ApiService _api;
+    private bool _modeInscription;
 
-    private async void OnLoginClicked(object sender, EventArgs e)
+    public LoginPage()
     {
-        if (!(EmailEntry.Text ?? "").Contains("@"))
+        InitializeComponent();
+        _api = IPlatformApplication.Current?.Services.GetService<ApiService>() ?? new ApiService();
+    }
+
+    private void OnToggleModeClicked(object sender, EventArgs e)
+    {
+        _modeInscription = !_modeInscription;
+        ErrorLabel.IsVisible = false;
+
+        RegisterFieldsLayout.IsVisible = _modeInscription;
+        FormTitleLabel.Text = _modeInscription ? "Créer un compte étudiant" : "Connexion étudiant";
+        SubmitButton.Text = _modeInscription ? "Créer mon compte →" : "Se connecter →";
+        ToggleModeButton.Text = _modeInscription
+            ? "Déjà inscrit ? Se connecter"
+            : "Pas encore de compte ? Créer un compte";
+
+        if (_modeInscription)
         {
-            ErrorLabel.Text = "E-mail invalide";
-            ErrorBanner.IsVisible = true;
-            return;
+            EmailEntry.Text = string.Empty;
+            PasswordEntry.Text = string.Empty;
         }
-        ErrorBanner.IsVisible = false;
-        await Shell.Current.GoToAsync("//FeedPage");
+        else
+        {
+            EmailEntry.Text = "thomas.dubois@etu.univ-grenoble-alpes.fr";
+        }
+    }
+
+    private async void OnSubmitClicked(object sender, EventArgs e)
+    {
+        ErrorLabel.IsVisible = false;
+        SubmitButton.IsEnabled = false;
+
+        try
+        {
+            var email = EmailEntry.Text?.Trim() ?? string.Empty;
+            var password = PasswordEntry.Text ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+            {
+                AfficherErreur("Veuillez saisir une adresse e-mail universitaire valide.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+            {
+                AfficherErreur("Le mot de passe doit contenir au moins 6 caractères.");
+                return;
+            }
+
+            LoginResponseDto? profil;
+
+            if (_modeInscription)
+            {
+                var nom = FullNameEntry.Text?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(nom))
+                {
+                    AfficherErreur("Veuillez saisir votre nom complet.");
+                    return;
+                }
+
+                profil = await _api.InscriptionAsync(new RegisterRequestDto
+                {
+                    NomComplet = nom,
+                    Email = email,
+                    Password = password,
+                    Diplome = DiplomeEntry.Text?.Trim() ?? "Master Informatique",
+                    Etablissement = EtablissementEntry.Text?.Trim() ?? "UGA"
+                });
+            }
+            else
+            {
+                profil = await _api.ConnexionAsync(email, password);
+                if (profil == null)
+                {
+                    AfficherErreur("E-mail ou mot de passe incorrect (mot de passe démo : Stage2026!).");
+                    return;
+                }
+            }
+
+            if (profil != null)
+            {
+                var shell = IPlatformApplication.Current?.Services.GetService<AppShell>() ?? new AppShell();
+                if (Application.Current?.Windows.Count > 0)
+                    Application.Current.Windows[0].Page = shell;
+            }
+        }
+        catch (Exception ex)
+        {
+            AfficherErreur(ex.Message);
+        }
+        finally
+        {
+            SubmitButton.IsEnabled = true;
+        }
+    }
+
+    private void AfficherErreur(string message)
+    {
+        ErrorLabel.Text = message;
+        ErrorLabel.IsVisible = true;
     }
 }
