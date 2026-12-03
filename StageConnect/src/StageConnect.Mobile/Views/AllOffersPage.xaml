@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StageConnect.Mobile.Views.AllOffersPage"
+             Title="Toutes les offres"
+             BackgroundColor="#F8FAFC">
+
+    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="12">
+
+        <SearchBar Grid.Row="0"
+                   x:Name="OfferSearchBar"
+                   Placeholder="Rechercher un poste, une entreprise, une ville..."
+                   TextChanged="OnSearchTextChanged"
+                   BackgroundColor="White"
+                   TextColor="#0F172A" />
+
+        <CollectionView Grid.Row="1" x:Name="OffersCollectionView">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Margin="0,6" Padding="16" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 14">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Entreprise}" FontSize="13" FontAttributes="Bold" TextColor="#4F46E5" />
+                            <Label Text="{Binding Titre}" FontSize="17" FontAttributes="Bold" TextColor="#0F172A" />
+                            <Label Text="{Binding Localisation, StringFormat='📍 {0}'}" FontSize="13" TextColor="#64748B" />
+                            <Label Text="{Binding Gratification, StringFormat='💶 {0:F0} €/mois'}" FontSize="13" TextColor="#059669" FontAttributes="Bold" />
+                            <Button Text="Voir le détail et postuler"
+                                    Clicked="OnSelectOfferClicked"
+                                    CommandParameter="{Binding .}"
+                                    BackgroundColor="#4F46E5"
+                                    TextColor="White"
+                                    CornerRadius="10"
+                                    Margin="0,6,0,0" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+    </Grid>
+</ContentPage>

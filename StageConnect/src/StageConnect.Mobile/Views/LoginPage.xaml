@@ -2,74 +2,119 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.LoginPage"
-             Shell.NavBarIsVisible="False"
-             BackgroundColor="{StaticResource PageBackground}">
+             Title="Connexion"
+             BackgroundColor="#F8FAFC">
 
     <ScrollView>
-        <VerticalStackLayout Spacing="24" Padding="24" VerticalOptions="Center">
-            
-            <!-- En-tête Logo & Accroche -->
-            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" Margin="0,20,0,10">
-                <Border WidthRequest="72" HeightRequest="72" StrokeShape="RoundRectangle 20"
-                        BackgroundColor="{StaticResource Primary}" StrokeThickness="0" HorizontalOptions="Center">
-                    <Label Text="SC" FontSize="28" FontAttributes="Bold" TextColor="White"
-                           HorizontalOptions="Center" VerticalOptions="Center" />
+        <VerticalStackLayout Padding="24" Spacing="18" VerticalOptions="Center">
+
+            <!-- Logo & Titre -->
+            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" Margin="0,12,0,4">
+                <Border WidthRequest="68" HeightRequest="68"
+                        BackgroundColor="#0284C7"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18"
+                        HorizontalOptions="Center">
+                    <Label Text="SC"
+                           TextColor="White"
+                           FontSize="26"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
                 </Border>
-                <Label Text="StageConnect" FontSize="30" FontAttributes="Bold"
-                       TextColor="{StaticResource TextPrimary}" HorizontalOptions="Center" />
-                <Label Text="Votre passerelle directe vers le stage idéal" FontSize="14"
-                       TextColor="{StaticResource TextSecondary}" HorizontalOptions="Center" />
+
+                <Label Text="StageConnect"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       TextColor="#0F172A"
+                       HorizontalOptions="Center" />
+
+                <Label Text="Portail Étudiant • Université Grenoble Alpes"
+                       FontSize="13"
+                       TextColor="#64748B"
+                       HorizontalOptions="Center" />
             </VerticalStackLayout>
 
             <!-- Carte Formulaire -->
-            <Border BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}"
-                    StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="20">
-                <Border.Shadow>
-                    <Shadow Brush="#0F172A" Offset="0,4" Radius="12" Opacity="0.06" />
-                </Border.Shadow>
+            <Border BackgroundColor="White"
+                    Stroke="#E2E8F0"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+                <VerticalStackLayout Spacing="14">
 
-                <VerticalStackLayout Spacing="16">
-                    <Label Text="Connexion Étudiant" FontSize="18" FontAttributes="Bold"
-                           TextColor="{StaticResource TextPrimary}" />
+                    <Label x:Name="FormTitleLabel"
+                           Text="Connexion étudiant"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="#0F172A" />
 
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Adresse e-mail universitaire" FontSize="13" FontAttributes="Bold"
-                               TextColor="{StaticResource TextSecondary}" />
-                        <Border Stroke="{StaticResource BorderSubtle}" StrokeShape="RoundRectangle 10"
-                                BackgroundColor="{StaticResource PageBackground}" Padding="12,2">
-                            <Entry x:Name="EmailEntry" Placeholder="prenom.nom@etu.univ.fr"
-                                   Text="thomas.dubois@etu.univ-grenoble-alpes.fr"
-                                   Keyboard="Email" HeightRequest="46"
-                                   TextColor="{StaticResource TextPrimary}" />
-                        </Border>
+                    <!-- Champs supplémentaires uniquement pour l'inscription -->
+                    <VerticalStackLayout x:Name="RegisterFieldsLayout" IsVisible="False" Spacing="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Nom complet" FontSize="13" TextColor="#475569" />
+                            <Entry x:Name="FullNameEntry"
+                                   Placeholder="Ex: Camille Laurent"
+                                   TextColor="#0F172A" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Diplôme" FontSize="13" TextColor="#475569" />
+                            <Entry x:Name="DiplomeEntry"
+                                   Text="Master 1 Informatique"
+                                   TextColor="#0F172A" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Établissement" FontSize="13" TextColor="#475569" />
+                            <Entry x:Name="EtablissementEntry"
+                                   Text="UGA"
+                                   TextColor="#0F172A" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Mot de passe" FontSize="13" FontAttributes="Bold"
-                               TextColor="{StaticResource TextSecondary}" />
-                        <Border Stroke="{StaticResource BorderSubtle}" StrokeShape="RoundRectangle 10"
-                                BackgroundColor="{StaticResource PageBackground}" Padding="12,2">
-                            <Entry x:Name="PasswordEntry" Placeholder="••••••••"
-                                   Text="MasterUGA2026!" IsPassword="True" HeightRequest="46"
-                                   TextColor="{StaticResource TextPrimary}" />
-                        </Border>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Email universitaire" FontSize="13" TextColor="#475569" />
+                        <Entry x:Name="EmailEntry"
+                               Text="thomas.dubois@etu.univ-grenoble-alpes.fr"
+                               Keyboard="Email"
+                               TextColor="#0F172A" />
                     </VerticalStackLayout>
 
-                    <!-- Bannière d'erreur -->
-                    <Border x:Name="ErrorBanner" IsVisible="False" BackgroundColor="#FEF2F2"
-                            Stroke="{StaticResource Danger}" StrokeShape="RoundRectangle 8" Padding="10">
-                        <Label x:Name="ErrorLabel" TextColor="{StaticResource Danger}" FontSize="13" FontAttributes="Bold" />
-                    </Border>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Mot de passe" FontSize="13" TextColor="#475569" />
+                        <Entry x:Name="PasswordEntry"
+                               Placeholder="••••••••"
+                               IsPassword="True"
+                               TextColor="#0F172A" />
+                    </VerticalStackLayout>
 
-                    <Button Text="Se connecter" BackgroundColor="{StaticResource Primary}"
-                            TextColor="White" FontAttributes="Bold" FontSize="16"
-                            CornerRadius="12" HeightRequest="50" Margin="0,6,0,0"
-                            Clicked="OnLoginClicked" />
+                    <Button x:Name="SubmitButton"
+                            Text="Se connecter →"
+                            Clicked="OnSubmitClicked"
+                            BackgroundColor="#0284C7"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            Margin="0,6,0,0" />
+
+                    <Label x:Name="ErrorLabel"
+                           IsVisible="False"
+                           TextColor="#DC2626"
+                           FontSize="13"
+                           HorizontalTextAlignment="Center" />
+
+                    <Button x:Name="ToggleModeButton"
+                            Text="Pas encore de compte ? Créer un compte"
+                            Clicked="OnToggleModeClicked"
+                            BackgroundColor="Transparent"
+                            TextColor="#0284C7"
+                            FontAttributes="Bold"
+                            FontSize="13" />
+
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Authentification SSO Université Grenoble Alpes" FontSize="12"
-                   TextColor="{StaticResource TextMuted}" HorizontalOptions="Center" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
