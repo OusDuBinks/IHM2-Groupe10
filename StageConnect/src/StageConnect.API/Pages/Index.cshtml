@@ -19,7 +19,7 @@
         body { margin: 0; background: var(--bg); color: var(--dark); display: flex; height: 100vh; overflow: hidden; }
 
         /* Sidebar */
-        aside { width: 260px; background: var(--dark); color: white; padding: 24px 16px; display: flex; flex-direction: column; justify-content: space-between; }
+        aside { width: 260px; background: var(--dark); color: white; padding: 24px 16px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
         .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; border-bottom: 1px solid #1e293b; }
         .brand-logo { width: 38px; height: 38px; background: var(--primary); border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; }
         .nav-group { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; }
@@ -27,7 +27,7 @@
         .nav-btn.active, .nav-btn:hover { background: #1e293b; color: white; }
         .nav-pill { background: var(--primary); color: white; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
         .user-card { background: #1e293b; padding: 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; }
-        .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--secondary); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--secondary); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
 
         /* Main Area */
         main { flex: 1; padding: 28px 32px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
@@ -42,6 +42,8 @@
         .btn-danger { background: var(--danger); color: white; }
         .btn-ghost { background: white; color: var(--slate); border: 1px solid var(--border); }
         .btn-ghost:hover { background: var(--bg); }
+        .icon-btn { background: var(--primary-light); color: var(--primary-hover); border: none; width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; cursor: pointer; font-size: 0.9rem; transition: 0.15s; }
+        .icon-btn:hover { background: var(--primary); color: white; }
 
         /* KPI Cards */
         .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -61,42 +63,71 @@
         /* Kanban */
         .filter-bar { display: flex; align-items: center; gap: 12px; background: white; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); }
         .kanban-board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 14px; align-items: start; }
-        .kanban-col { background: #e2e8f080; border-radius: 14px; padding: 12px; min-height: 480px; border: 2px dashed transparent; transition: 0.15s; }
+        .kanban-col { background: #e2e8f080; border-radius: 14px; padding: 12px; min-height: 480px; border: 2px dashed transparent; transition: 0.2s; }
         .kanban-col.drag-over { border-color: var(--primary); background: var(--primary-light); }
         .col-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0 4px; }
         .col-title { font-weight: 700; font-size: 0.9rem; color: var(--slate); }
         .col-count { background: white; padding: 2px 9px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; color: var(--primary); }
 
-        .cand-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: grab; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(15,23,42,0.03); transition: transform 0.12s, box-shadow 0.12s; }
+        .cand-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: grab; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(15,23,42,0.03); transition: transform 0.22s ease, box-shadow 0.22s ease; }
         .cand-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,23,42,0.08); }
-        .badge { display: inline-block; background: var(--primary-light); color: var(--primary-hover); padding: 3px 9px; border-radius: 8px; font-size: 0.74rem; margin: 2px 3px 0 0; font-weight: 600; }
+        .cand-card.moved-anim { animation: slideInCol 0.35s ease; }
+        @@keyframes slideInCol {
+            from { opacity: 0.4; transform: translateX(-12px) scale(0.98); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        .badge { display: inline-flex; align-items: center; gap: 4px; background: var(--primary-light); color: var(--primary-hover); padding: 3px 9px; border-radius: 8px; font-size: 0.74rem; margin: 2px 3px 0 0; font-weight: 600; }
         .badge-read { background: #dcfce7; color: #166534; }
         .badge-hybrid { background: #eef2ff; color: #4338ca; }
 
-        /* Drawer */
-        .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(2px); z-index: 40; }
-        .side-drawer { position: fixed; top: 0; right: -680px; width: 680px; max-width: 92vw; height: 100vh; background: white; z-index: 50; transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,0.12); }
+        /* Side Drawer (60% de l'écran) */
+        .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.52); backdrop-filter: blur(2px); z-index: 40; }
+        .side-drawer { position: fixed; top: 0; right: -65vw; width: 60vw; min-width: 680px; max-width: 95vw; height: 100vh; background: white; z-index: 50; transition: right 0.28s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; box-shadow: -12px 0 36px rgba(15,23,42,0.18); }
         .side-drawer.open { right: 0; }
-        .drawer-body { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; padding: 24px; flex: 1; overflow-y: auto; }
-        .pdf-viewer { background: #1e293b; color: #f8fafc; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; }
+        .drawer-body { display: grid; grid-template-columns: 0.9fr 1.25fr; gap: 20px; padding: 24px; flex: 1; overflow-y: auto; }
+        .pdf-viewer { background: #1e293b; color: #f8fafc; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 460px; }
+        .pdf-page { background: white; color: var(--dark); border-radius: 8px; padding: 18px; margin-top: 12px; font-size: 0.85rem; line-height: 1.55; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
 
-        /* Modal Stepper */
-        .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(2px); z-index: 60; align-items: center; justify-content: center; }
-        .modal-card { background: white; width: 560px; max-width: 92vw; border-radius: 16px; padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        /* Modales */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(2px); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
+        .modal-card { background: white; width: 600px; max-width: 94vw; max-height: 92vh; overflow-y: auto; border-radius: 16px; padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.22); }
         .stepper-bar { display: flex; gap: 8px; margin: 16px 0 20px; }
         .step-pill { flex: 1; height: 6px; border-radius: 99px; background: var(--border); }
         .step-pill.active { background: var(--primary); }
         label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--slate); margin-bottom: 4px; }
         input, select, textarea { width: 100%; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem; }
 
-        /* Chat */
-        .chat-shell { background: white; border-radius: 16px; border: 1px solid var(--border); padding: 24px; max-width: 860px; }
-        .chat-box { height: 340px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
-        .msg-bubble { max-width: 75%; padding: 12px 16px; border-radius: 14px; font-size: 0.92rem; }
+        /* Éditeur WYSIWYG & Auto-complétion Badges */
+        .wysiwyg-toolbar { display: flex; gap: 6px; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; }
+        .wysiwyg-btn { background: white; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--slate); }
+        .wysiwyg-btn:hover { background: var(--primary-light); color: var(--primary-hover); }
+        .wysiwyg-editor { min-height: 110px; max-height: 200px; overflow-y: auto; padding: 12px; border: 1px solid var(--border); border-radius: 0 0 10px 10px; margin-bottom: 14px; font-size: 0.92rem; line-height: 1.5; background: white; }
+        .autocomplete-wrap { position: relative; margin-bottom: 14px; }
+        .autocomplete-suggestions { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.12); z-index: 20; display: none; max-height: 160px; overflow-y: auto; }
+        .autocomplete-item { padding: 8px 12px; cursor: pointer; font-size: 0.88rem; display: flex; justify-content: space-between; }
+        .autocomplete-item:hover { background: var(--primary-light); color: var(--primary-hover); }
+        .selected-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+        /* Aperçu Mobile */
+        .mobile-preview-frame { width: 320px; margin: 12px auto 20px; border: 10px solid var(--dark); border-radius: 30px; padding: 16px; background: #f8fafc; box-shadow: 0 14px 30px rgba(15,23,42,0.2); }
+        .mobile-notch { width: 90px; height: 6px; background: #334155; border-radius: 99px; margin: 0 auto 14px; }
+
+        /* Chat 2 colonnes */
+        .chat-layout { display: grid; grid-template-columns: 270px 1fr; background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; min-height: 520px; }
+        .chat-contacts { border-right: 1px solid var(--border); padding: 16px; background: #f8fafc; }
+        .contact-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer; background: var(--primary-light); border: 1px solid #bae6fd; }
+        .chat-main { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+        .chat-box { height: 320px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bubble { max-width: 78%; padding: 12px 16px; border-radius: 14px; font-size: 0.92rem; }
         .msg-rh { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
         .msg-cand { align-self: flex-start; background: white; border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg-time { font-size: 0.7rem; opacity: 0.75; margin-top: 6px; text-align: right; }
+        .invite-card { margin-top: 8px; padding: 12px; border-radius: 10px; background: white; color: var(--dark); border: 1px solid #cbd5e1; font-size: 0.84rem; }
+        .meeting-widget { display: none; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
 
-        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--dark); color: white; padding: 14px 22px; border-radius: 12px; display: none; z-index: 100; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        /* Toast en haut à droite */
+        .toast { position: fixed; top: 24px; right: 24px; background: var(--dark); color: white; padding: 14px 22px; border-radius: 12px; display: none; z-index: 120; font-weight: 600; box-shadow: 0 12px 28px rgba(15,23,42,0.25); border-left: 4px solid var(--success); }
     </style>
 </head>
 <body>
@@ -106,7 +137,7 @@
                 <div class="brand-logo">SC</div>
                 <div>
                     <div style="font-weight:700;font-size:1.05rem;">StageConnect</div>
-                    <div style="font-size:0.75rem;color:#94a3b8;">Espace Responsable RH</div>
+                    <div style="font-size:0.75rem;color:#94a3b8;">Espace Recruteur</div>
                 </div>
             </div>
             <div class="nav-group">
@@ -115,11 +146,11 @@
                     <span class="nav-pill" id="badge-nb-offres">0</span>
                 </button>
                 <button id="nav-kanban" class="nav-btn" onclick="switchTab('kanban')">
-                    <span>📋 Pipeline Kanban</span>
+                    <span>📋 Suivi des offres</span>
                     <span class="nav-pill" id="badge-nb-cands">0</span>
                 </button>
                 <button id="nav-chat" class="nav-btn" onclick="switchTab('chat')">
-                    <span>💬 Messagerie & Visio</span>
+                    <span>💬 Messagerie</span>
                 </button>
             </div>
         </div>
@@ -127,7 +158,7 @@
             <div class="avatar">VP</div>
             <div>
                 <div style="font-size:0.9rem;font-weight:600;">Valérie Perrin</div>
-                <div style="font-size:0.75rem;color:#94a3b8;">Sopra Steria • Responsable RH</div>
+                <div style="font-size:0.75rem;color:#94a3b8;">Recruteuse Web • Entreprise validée</div>
             </div>
         </div>
     </aside>
@@ -138,9 +169,9 @@
         <div class="topbar">
             <div>
                 <h1 id="page-title">Mes Offres de Stage</h1>
-                <p id="page-subtitle">Gérez vos offres actives, suivez leur visibilité et accédez aux candidatures reçues</p>
+                <p id="page-subtitle">Gérez vos offres actives et suivez les candidatures reçues</p>
             </div>
-            <button class="btn btn-primary" onclick="openStepper()">+ Publier une nouvelle offre</button>
+            <button class="btn btn-primary" onclick="openStepper()">+ Créer une offre</button>
         </div>
 
         <!-- KPIs -->
@@ -156,11 +187,11 @@
             <div class="offres-grid" id="offres-container"></div>
         </section>
 
-        <!-- Onglet 2 : Kanban -->
+        <!-- Onglet 2 : Suivi des offres (Kanban) -->
         <section id="tab-kanban" style="display:none;">
             <div class="filter-bar" style="margin-bottom:14px;">
-                <span style="font-weight:600;font-size:0.9rem;">Filtrer par offre :</span>
-                <select id="kanban-offre-filter" onchange="renderKanban()" style="width:auto;min-width:280px;margin:0;">
+                <span style="font-weight:600;font-size:0.9rem;">Offre sélectionnée :</span>
+                <select id="kanban-offre-filter" onchange="renderKanban()" style="width:auto;min-width:300px;margin:0;">
                     <option value="">Toutes les offres</option>
                 </select>
             </div>
@@ -169,30 +200,71 @@
 
         <!-- Onglet 3 : Messagerie -->
         <section id="tab-chat" style="display:none;">
-            <div class="chat-shell">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h3 style="margin:0;">Thomas Dubois</h3>
-                        <small style="color:var(--muted);">Candidat • Master 1 Informatique UGA</small>
+            <div class="chat-layout">
+                <div class="chat-contacts">
+                    <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Conversations</div>
+                    <div class="contact-item" id="contact-thomas">
+                        <div class="avatar" style="background:var(--primary);">TD</div>
+                        <div>
+                            <div style="font-weight:700;font-size:0.9rem;">Thomas Dubois</div>
+                            <div style="font-size:0.76rem;color:var(--slate);">Stage Développeur .NET MAUI</div>
+                        </div>
                     </div>
-                    <span class="badge">En ligne</span>
                 </div>
-                <div id="chat-messages" class="chat-box"></div>
-                <div style="display:flex;gap:10px;">
-                    <input type="text" id="chat-input" placeholder="Écrire un message à Thomas..." style="margin:0;"
-                           onkeypress="if(event.key==='Enter') sendMessage(false)" />
-                    <button class="btn btn-primary" onclick="sendMessage(false)">Envoyer</button>
-                </div>
-                <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <span style="font-weight:600;font-size:0.9rem;">📅 Planifier un entretien Visio :</span>
-                    <input type="datetime-local" id="interview-date" style="width:auto;margin:0;" />
-                    <button class="btn btn-secondary" onclick="sendMessage(true)">Envoyer l'invitation Visio</button>
+
+                <div class="chat-main">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+                            <div>
+                                <h3 style="margin:0;">Thomas Dubois</h3>
+                                <small style="color:var(--muted);">Candidat • Master Informatique</small>
+                            </div>
+                            <span class="badge badge-read">● En ligne</span>
+                        </div>
+
+                        <div id="chat-messages" class="chat-box"></div>
+
+                        <!-- Widget Planification d'entretien -->
+                        <div id="meeting-widget" class="meeting-widget">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <strong style="font-size:0.9rem;">📅 Proposer un créneau d'entretien</strong>
+                                <button type="button" onclick="toggleMeetingWidget(false)" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div>
+                                    <label>Date de l'entretien</label>
+                                    <input type="date" id="interview-date" style="margin-bottom:8px;" />
+                                </div>
+                                <div>
+                                    <label>Heure</label>
+                                    <input type="time" id="interview-time" value="14:00" style="margin-bottom:8px;" />
+                                </div>
+                            </div>
+                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 12px;">
+                                <input type="checkbox" id="interview-video" checked style="width:auto;margin:0;" />
+                                Entretien Vidéo (Lien généré automatiquement)
+                            </label>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                <button type="button" class="btn btn-ghost" onclick="toggleMeetingWidget(false)">Annuler</button>
+                                <button type="button" class="btn btn-secondary" onclick="sendMeetingInvite()">Envoyer l'invitation</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <input type="text" id="chat-input" placeholder="Écrire un message à Thomas..." style="margin:0;"
+                               onkeypress="if(event.key==='Enter') sendChatMessage()" />
+                        <button type="button" class="btn btn-ghost" title="Proposer un rendez-vous" onclick="toggleMeetingWidget()">
+                            📅 Proposer un rendez-vous
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="sendChatMessage()">Envoyer</button>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Tiroir Latéral Candidat -->
+    <!-- Tiroir Latéral Candidat (60% de l'écran) -->
     <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
     <div id="side-drawer" class="side-drawer">
         <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
@@ -204,43 +276,49 @@
         </div>
         <div class="drawer-body">
             <div>
-                <label>Formation</label>
-                <p style="margin-top:0;"><strong>Master 1 Informatique</strong> — UGA</p>
-                <label>Compétences détectées</label>
+                <label>Candidat</label>
+                <p style="margin:0 0 14px;"><strong>Thomas Dubois</strong> — Candidature reçue</p>
+                <label>Badges de compétences</label>
                 <div id="drawer-badges" style="margin-bottom:16px;"></div>
                 <label>Message d'accompagnement</label>
                 <div id="drawer-msg" style="background:var(--bg);padding:12px;border-radius:10px;color:var(--slate);font-style:italic;font-size:0.9rem;"></div>
             </div>
             <div class="pdf-viewer">
                 <div>
-                    <span class="badge" style="background:#38bdf8;color:#0f172a;">Aperçu CV PDF</span>
-                    <h3 id="drawer-pdf-name" style="margin:12px 0;">thomas_dubois_cv.pdf</h3>
-                    <hr style="border-color:#334155;margin:14px 0;" />
-                    <p style="font-size:0.88rem;line-height:1.6;color:#cbd5e1;">
-                        <strong>Expériences & Projets :</strong><br />
-                        • Développement mobile .NET MAUI (XAML/MVVM)<br />
-                        • Conception d'API REST ASP.NET Core & EF Core<br />
-                        • Maquettage UX/UI sous Figma<br /><br />
-                        <strong>Langues :</strong> Français (Natif), Anglais (C1)
-                    </p>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="badge" style="background:#38bdf8;color:#0f172a;">Visionneuse PDF intégrée</span>
+                        <span id="drawer-pdf-name" style="font-size:0.82rem;color:#cbd5e1;font-weight:600;">thomas_dubois_cv.pdf</span>
+                    </div>
+                    <div class="pdf-page">
+                        <div style="border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:12px;">
+                            <div style="font-size:1.05rem;font-weight:800;">THOMAS DUBOIS</div>
+                            <div style="font-size:0.78rem;color:var(--muted);">Développeur .NET / C# — Candidat Stage Développeur .NET MAUI</div>
+                        </div>
+                        <p style="margin:0 0 10px;"><strong>Compétences techniques :</strong> C#, .NET MAUI, XAML, MVVM, ASP.NET Core, SQL</p>
+                        <p style="margin:0 0 10px;"><strong>Projets & Expériences :</strong><br />
+                        • Application mobile cross-platform avec architecture MVVM et liaison de données.<br />
+                        • Conception d'API REST et modèles de données relationnels.<br />
+                        • Travail en équipe agile et revue de code.</p>
+                        <p style="margin:0;"><strong>Langues :</strong> Français, Anglais</p>
+                    </div>
                 </div>
-                <div style="font-size:0.8rem;color:#94a3b8;">Document vérifié par StageConnect</div>
+                <div style="font-size:0.78rem;color:#94a3b8;margin-top:12px;">Consultation directe dans le navigateur — aucun téléchargement local requis</div>
             </div>
         </div>
-        <div style="padding:18px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;background:var(--bg);">
+        <div style="padding:18px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg);">
             <button class="btn btn-danger" onclick="moveCandidate('Refusées')">Refuser</button>
             <div style="display:flex;gap:10px;">
-                <button class="btn btn-ghost" onclick="moveCandidate('En revue')">Mettre en revue</button>
-                <button class="btn btn-primary" onclick="moveCandidate('Entretien')">Convoquer en entretien →</button>
+                <button class="btn btn-ghost" onclick="moveCandidate('En revue')">En revue</button>
+                <button class="btn btn-primary" onclick="moveCandidate('Entretien')">Déplacer vers : Entretien</button>
             </div>
         </div>
     </div>
 
-    <!-- Modal Publication Offre -->
+    <!-- Modal Assistant Création Offre (3 étapes) -->
     <div id="stepper-modal" class="modal">
         <div class="modal-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-                <h3 style="margin:0;">Nouvelle offre de stage</h3>
+                <h3 id="step-heading" style="margin:0;">Étape 1 — Informations générales</h3>
                 <span id="step-indicator" style="font-size:0.85rem;color:var(--primary);font-weight:700;">Étape 1 / 3</span>
             </div>
             <div class="stepper-bar">
@@ -249,50 +327,171 @@
                 <div id="pill-3" class="step-pill"></div>
             </div>
 
+            <!-- Étape 1 -->
             <div id="step-1">
-                <label>Titre du poste</label>
-                <input id="offre-titre" value="Stage Développeur Fullstack .NET / React" />
+                <label>Titre de l'offre</label>
+                <input id="offre-titre" value="Stage Développeur .NET MAUI" />
                 <label>Type de contrat</label>
-                <select id="offre-type"><option>Stage de fin d'études</option><option>Stage Master 1</option><option>Alternance</option></select>
-                <label>Localisation</label>
-                <input id="offre-lieu" value="Grenoble / Hybride" />
+                <select id="offre-type">
+                    <option selected>Stage de fin d'études</option>
+                    <option>Stage de perfectionnement</option>
+                    <option>Stage en cours de cursus</option>
+                </select>
+                <label>Lieu</label>
+                <input id="offre-lieu" value="Grenoble" />
                 <div style="display:flex;justify-content:flex-end;gap:10px;">
                     <button class="btn btn-ghost" onclick="closeStepper()">Annuler</button>
-                    <button class="btn btn-primary" onclick="goStep(2)">Suivant →</button>
+                    <button class="btn btn-primary" onclick="goStep(2)">Suivant</button>
                 </div>
             </div>
 
+            <!-- Étape 2 -->
             <div id="step-2" style="display:none;">
-                <label>Description des missions</label>
-                <textarea id="offre-desc" rows="4">Développement d'applications mobiles cross-platform en .NET MAUI (XAML/MVVM) et intégration d'API temps réel SignalR.</textarea>
+                <label>Missions (Éditeur de texte riche)</label>
+                <div class="wysiwyg-toolbar">
+                    <button type="button" class="wysiwyg-btn" onclick="execFormat('bold')"><b>G</b></button>
+                    <button type="button" class="wysiwyg-btn" onclick="execFormat('italic')"><i>I</i></button>
+                    <button type="button" class="wysiwyg-btn" onclick="execFormat('insertUnorderedList')">• Liste</button>
+                </div>
+                <div id="offre-wysiwyg" class="wysiwyg-editor" contenteditable="true">
+                    Participer au développement d'applications mobiles .NET MAUI en suivant le pattern MVVM et collaborer avec l'équipe produit.
+                </div>
+
+                <label>Badges de compétences requises (auto-complétion)</label>
+                <div class="selected-badges" id="selected-badges-container"></div>
+                <div class="autocomplete-wrap">
+                    <input id="badge-autocomplete-input" placeholder="Tapez une compétence (ex: C#, MVVM, .NET MAUI)..."
+                           oninput="filterBadgeSuggestions()" onfocus="filterBadgeSuggestions()"
+                           onkeydown="handleBadgeKeydown(event)" autocomplete="off" />
+                    <div id="badge-suggestions" class="autocomplete-suggestions"></div>
+                </div>
+
                 <label>Durée (en mois)</label>
                 <input type="number" id="offre-duree" value="6" min="2" max="12" />
-                <label>Compétences clés (séparées par des virgules)</label>
-                <input id="offre-badges" value="C#,MVVM,.NET MAUI,SQL,SignalR" />
+
                 <div style="display:flex;justify-content:space-between;">
-                    <button class="btn btn-ghost" onclick="goStep(1)">← Précédent</button>
-                    <button class="btn btn-primary" onclick="goStep(3)">Suivant →</button>
+                    <button class="btn btn-ghost" onclick="goStep(1)">Précédent</button>
+                    <button class="btn btn-primary" onclick="goStep(3)">Suivant</button>
                 </div>
             </div>
 
+            <!-- Étape 3 -->
             <div id="step-3" style="display:none;">
                 <label>Gratification mensuelle (€)</label>
-                <input type="number" id="offre-gratification" value="1250" />
+                <input type="number" id="offre-gratification" value="1200" />
+                <label>Date de début</label>
+                <input type="date" id="offre-date-debut" />
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0 20px;">
                     <input type="checkbox" id="offre-teletravail" checked style="width:auto;margin:0;" />
                     Télétravail partiel autorisé
                 </label>
                 <div style="display:flex;justify-content:space-between;">
-                    <button class="btn btn-ghost" onclick="goStep(2)">← Précédent</button>
-                    <button class="btn btn-primary" style="background:var(--success);" onclick="publishOffre()">✓ Publier l'offre</button>
+                    <button class="btn btn-ghost" onclick="goStep(2)">Précédent</button>
+                    <button class="btn btn-primary" onclick="openMobilePreview()">Prévisualiser & Publier</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Modale Prévisualisation Mobile -->
+    <div id="preview-modal" class="modal">
+        <div class="modal-card" style="text-align:center;">
+            <h3 style="margin:0 0 6px;">Aperçu étudiant sur mobile</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.88rem;">Vérifiez le rendu de l'offre avant publication</p>
+
+            <div class="mobile-preview-frame" style="text-align:left;">
+                <div class="mobile-notch"></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span class="badge" id="prev-contrat">Stage de fin d'études</span>
+                    <span id="prev-remote" class="badge badge-hybrid">Télétravail partiel</span>
+                </div>
+                <div id="prev-titre" style="font-size:1.05rem;font-weight:800;color:var(--dark);margin-bottom:4px;"></div>
+                <div id="prev-meta" style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;"></div>
+                <div id="prev-desc" style="font-size:0.82rem;color:var(--slate);line-height:1.45;background:white;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;"></div>
+                <div id="prev-badges" style="margin-bottom:12px;"></div>
+                <div style="background:var(--primary);color:white;text-align:center;padding:8px;border-radius:10px;font-size:0.82rem;font-weight:700;">
+                    Postuler en 1 clic
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;gap:12px;">
+                <button class="btn btn-ghost" onclick="closePreview()">Retour à l'édition</button>
+                <button class="btn btn-primary" style="background:var(--success);" onclick="confirmPublishOffre()">Confirmer la publication</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        const cols = ["Nouvelles", "En revue", "Entretien", "Acceptées", "Refusées"];
-        let offres = [], candidatures = [], selectedCandidature = null, draggedId = null;
+        const cols = ["Nouvelles", "En revue", "Entretien", "Refusées", "Acceptées"];
+        const availableBadges = ["C#", "MVVM", ".NET MAUI", "ASP.NET Core", "XAML", "SQL", "SignalR", "Git", "TypeScript", "Docker"];
+        let selectedBadges = ["C#", "MVVM"];
+        let offres = [], candidatures = [], selectedCandidature = null, draggedId = null, lastMovedId = null;
+
+        function setDefaultTomorrow() {
+            const tomorrow = new Date(Date.now() + 86400000);
+            const yyyy = tomorrow.getFullYear();
+            const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+            const dd = String(tomorrow.getDate()).padStart(2, '0');
+            document.getElementById('interview-date').value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById('offre-date-debut').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function execFormat(cmd) {
+            document.getElementById('offre-wysiwyg').focus();
+            document.execCommand(cmd, false, null);
+        }
+
+        function renderSelectedBadges() {
+            const container = document.getElementById('selected-badges-container');
+            container.innerHTML = selectedBadges.map(b => `
+                <span class="badge">
+                    ${b}
+                    <span style="cursor:pointer;margin-left:4px;" onclick="removeBadge('${b.replace(/'/g, "\\'")}')">✕</span>
+                </span>
+            `).join('');
+        }
+
+        function addBadge(badge) {
+            const clean = badge.trim();
+            if (!clean) return;
+            if (!selectedBadges.some(b => b.toLowerCase() === clean.toLowerCase())) {
+                selectedBadges.push(clean);
+                renderSelectedBadges();
+            }
+            document.getElementById('badge-autocomplete-input').value = '';
+            document.getElementById('badge-suggestions').style.display = 'none';
+        }
+
+        function removeBadge(badge) {
+            selectedBadges = selectedBadges.filter(b => b !== badge);
+            renderSelectedBadges();
+        }
+
+        function filterBadgeSuggestions() {
+            const val = document.getElementById('badge-autocomplete-input').value.trim().toLowerCase();
+            const box = document.getElementById('badge-suggestions');
+            const matches = availableBadges.filter(b =>
+                !selectedBadges.includes(b) && (!val || b.toLowerCase().includes(val))
+            );
+            if (!matches.length) {
+                box.style.display = 'none';
+                return;
+            }
+            box.innerHTML = matches.map(m => `
+                <div class="autocomplete-item" onclick="addBadge('${m.replace(/'/g, "\\'")}')">
+                    <span>${m}</span>
+                    <span style="color:var(--primary);font-weight:700;">+ Ajouter</span>
+                </div>
+            `).join('');
+            box.style.display = 'block';
+        }
+
+        function handleBadgeKeydown(e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                addBadge(e.target.value.replace(/,$/, ''));
+            }
+        }
 
         async function loadAllData() {
             const [resOffres, resCands] = await Promise.all([
@@ -302,7 +501,6 @@
             offres = await resOffres.json();
             candidatures = await resCands.json();
 
-            // Mise à jour des KPIs et pastilles
             document.getElementById('kpi-offres').innerText = offres.length;
             document.getElementById('badge-nb-offres').innerText = offres.length;
             document.getElementById('badge-nb-cands').innerText = candidatures.length;
@@ -310,12 +508,13 @@
             document.getElementById('kpi-new').innerText = candidatures.filter(c => c.statutKanban === 'Nouvelles').length;
             document.getElementById('kpi-interview').innerText = candidatures.filter(c => c.statutKanban === 'Entretien').length;
 
-            // Alimenter le filtre d'offres dans le Kanban
             const select = document.getElementById('kanban-offre-filter');
             const currentVal = select.value;
             select.innerHTML = '<option value="">Toutes les offres (' + candidatures.length + ')</option>' +
                 offres.map(o => `<option value="${o.id}">${o.titre}</option>`).join('');
-            select.value = currentVal;
+            if (currentVal && offres.some(o => String(o.id) === String(currentVal))) {
+                select.value = currentVal;
+            }
 
             renderOffres();
             renderKanban();
@@ -324,7 +523,7 @@
         function renderOffres() {
             const container = document.getElementById('offres-container');
             if (!offres.length) {
-                container.innerHTML = '<p style="color:var(--muted);">Aucune offre publiée pour le moment. Cliquez sur "+ Publier une nouvelle offre".</p>';
+                container.innerHTML = '<p style="color:var(--muted);">Aucune offre publiée pour le moment. Cliquez sur « + Créer une offre ».</p>';
                 return;
             }
             container.innerHTML = offres.map(o => {
@@ -334,7 +533,7 @@
                         <div>
                             <div class="offre-header">
                                 <span class="badge badge-read">● ${o.statut || 'Active'}</span>
-                                ${o.teletravailAutorise ? '<span class="badge badge-hybrid">🏠 Télétravail</span>' : ''}
+                                ${o.teletravailAutorise ? '<span class="badge badge-hybrid">Télétravail partiel</span>' : ''}
                             </div>
                             <div class="offre-title">${o.titre}</div>
                             <div style="font-size:0.82rem;color:var(--primary);font-weight:600;margin-bottom:8px;">
@@ -343,8 +542,7 @@
                             <div class="offre-meta" style="margin-bottom:10px;">
                                 <span>📍 ${o.localisation}</span>
                                 <span>⏳ ${o.dureeMois} mois</span>
-                                <span>💶 <strong>${o.gratification} €/m</strong></span>
-                                <span>👁️ ${o.nombreVues} vues</span>
+                                <span>💶 <strong>${o.gratification} €/mois</strong></span>
                             </div>
                             <div class="offre-desc">${o.description}</div>
                             <div style="margin-top:10px;">
@@ -356,7 +554,7 @@
                                 👤 ${nbCands} candidature(s)
                             </span>
                             <button class="btn btn-ghost" style="padding:7px 12px;font-size:0.82rem;" onclick="filterKanbanByOffer(${o.id})">
-                                Voir les candidats →
+                                Suivi des offres →
                             </button>
                         </div>
                     </div>
@@ -393,30 +591,34 @@
 
                 items.forEach(c => {
                     const card = document.createElement('div');
-                    card.className = 'cand-card';
+                    card.className = 'cand-card' + (lastMovedId === c.id ? ' moved-anim' : '');
                     card.draggable = true;
                     card.ondragstart = () => { draggedId = c.id; };
                     card.onclick = () => openDrawer(c);
+
+                    const badgesMini = (c.candidatBadges || []).slice(0, 3).map(b => `<span class="badge">${b}</span>`).join('');
                     card.innerHTML = `
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                             <strong>${c.candidatNom}</strong>
-                            ${c.cvConsulte ? '<span class="badge badge-read">CV lu</span>' : ''}
+                            <button type="button" class="icon-btn" title="Ouvrir la messagerie avec ${c.candidatNom}"
+                                    onclick="event.stopPropagation(); openChatWithCandidate('${c.candidatNom.replace(/'/g, "\\'")}')">💬</button>
                         </div>
-                        <div style="font-size:0.8rem;color:var(--muted);margin:4px 0 8px;">${c.offreTitre}</div>
-                        <div>${(c.candidatBadges || []).map(b => `<span class="badge">${b}</span>`).join('')}</div>
+                        <div style="font-size:0.78rem;color:var(--muted);margin:4px 0 8px;">${c.offreTitre}</div>
+                        <div>${badgesMini}</div>
                     `;
                     div.appendChild(card);
                 });
                 board.appendChild(div);
             });
+            lastMovedId = null;
         }
 
         function openDrawer(c) {
             selectedCandidature = c;
             document.getElementById('drawer-nom').innerText = c.candidatNom;
             document.getElementById('drawer-offre').innerText = c.offreTitre;
-            document.getElementById('drawer-pdf-name').innerText = c.candidatCvFileName;
-            document.getElementById('drawer-msg').innerText = c.messageAccompagnement || "Candidature rapide 1-Clic sans message complémentaire.";
+            document.getElementById('drawer-pdf-name').innerText = c.candidatCvFileName || 'thomas_dubois_cv.pdf';
+            document.getElementById('drawer-msg').innerText = c.messageAccompagnement || "Bonjour, je souhaite candidater à cette offre de stage.";
             document.getElementById('drawer-badges').innerHTML = (c.candidatBadges || []).map(b => `<span class="badge">${b}</span>`).join('');
             document.getElementById('drawer-backdrop').style.display = 'block';
             document.getElementById('side-drawer').classList.add('open');
@@ -428,6 +630,7 @@
         }
 
         async function updateStatutById(id, statut) {
+            lastMovedId = id;
             await fetch(`/api/candidatures/${id}/statut?nouveauStatut=${encodeURIComponent(statut)}&cvConsulte=true`, { method: 'PUT' });
             showToast(`Candidature déplacée vers "${statut}"`);
             await loadAllData();
@@ -435,13 +638,29 @@
 
         async function moveCandidate(statut) {
             if (!selectedCandidature) return;
+            const id = selectedCandidature.id;
             closeDrawer();
-            await updateStatutById(selectedCandidature.id, statut);
+            setTimeout(() => updateStatutById(id, statut), 220);
         }
 
-        function openStepper() { document.getElementById('stepper-modal').style.display = 'flex'; goStep(1); }
-        function closeStepper() { document.getElementById('stepper-modal').style.display = 'none'; }
+        function openStepper() {
+            renderSelectedBadges();
+            document.getElementById('stepper-modal').style.display = 'flex';
+            goStep(1);
+        }
+
+        function closeStepper() {
+            document.getElementById('stepper-modal').style.display = 'none';
+            document.getElementById('badge-suggestions').style.display = 'none';
+        }
+
         function goStep(n) {
+            const titles = {
+                1: "Étape 1 — Informations générales",
+                2: "Étape 2 — Missions & Profil",
+                3: "Étape 3 — Modalités"
+            };
+            document.getElementById('step-heading').innerText = titles[n];
             document.getElementById('step-indicator').innerText = `Étape ${n} / 3`;
             [1, 2, 3].forEach(i => {
                 document.getElementById('step-' + i).style.display = (i === n) ? 'block' : 'none';
@@ -449,24 +668,77 @@
             });
         }
 
-        async function publishOffre() {
+        function openMobilePreview() {
+            const titre = document.getElementById('offre-titre').value;
+            const typeContrat = document.getElementById('offre-type').value;
+            const lieu = document.getElementById('offre-lieu').value;
+            const descHtml = document.getElementById('offre-wysiwyg').innerHTML;
+            const duree = document.getElementById('offre-duree').value || 6;
+            const gratif = document.getElementById('offre-gratification').value || 1200;
+            const dateDebut = document.getElementById('offre-date-debut').value;
+            const remote = document.getElementById('offre-teletravail').checked;
+
+            document.getElementById('prev-contrat').innerText = typeContrat;
+            document.getElementById('prev-remote').style.display = remote ? 'inline-flex' : 'none';
+            document.getElementById('prev-titre').innerText = titre;
+            document.getElementById('prev-meta').innerText = `📍 ${lieu} • ⏳ ${duree} mois • 💶 ${gratif} €/mois` + (dateDebut ? ` • Début ${dateDebut}` : '');
+            document.getElementById('prev-desc').innerHTML = descHtml;
+            document.getElementById('prev-badges').innerHTML = selectedBadges.map(b => `<span class="badge">${b}</span>`).join('');
+
+            document.getElementById('preview-modal').style.display = 'flex';
+        }
+
+        function closePreview() {
+            document.getElementById('preview-modal').style.display = 'none';
+        }
+
+        async function confirmPublishOffre() {
+            const wysiwygEl = document.getElementById('offre-wysiwyg');
+            const descriptionTexte = wysiwygEl.innerText.trim();
             const payload = {
-                titre: document.getElementById('offre-titre').value,
-                entreprise: "Sopra Steria",
+                titre: document.getElementById('offre-titre').value.trim(),
+                entreprise: "Entreprise partenaire",
                 typeContrat: document.getElementById('offre-type').value,
-                localisation: document.getElementById('offre-lieu').value,
-                description: document.getElementById('offre-desc').value,
-                dureeMois: parseInt(document.getElementById('offre-duree').value || 6),
-                gratification: parseFloat(document.getElementById('offre-gratification').value || 1250),
+                localisation: document.getElementById('offre-lieu').value.trim(),
+                description: descriptionTexte,
+                dureeMois: parseInt(document.getElementById('offre-duree').value || 6, 10),
+                gratification: parseFloat(document.getElementById('offre-gratification').value || 1200),
                 teletravailAutorise: document.getElementById('offre-teletravail').checked,
                 statut: "Active",
-                badgesCompetences: document.getElementById('offre-badges').value.split(',').map(s => s.trim()).filter(Boolean)
+                badgesCompetences: [...selectedBadges]
             };
-            await fetch('/api/stages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+
+            const res = await fetch('/api/stages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const created = await res.json();
+
+            closePreview();
             closeStepper();
-            showToast("✅ Offre publiée et visible dans Mes Offres & sur Mobile !");
+            showToast("Offre publiée avec succès !");
             await loadAllData();
-            switchTab('offres');
+            if (created && created.id) {
+                document.getElementById('kanban-offre-filter').value = created.id;
+            }
+            switchTab('kanban');
+        }
+
+        function openChatWithCandidate() {
+            switchTab('chat');
+        }
+
+        function toggleMeetingWidget(forceState) {
+            const widget = document.getElementById('meeting-widget');
+            const show = typeof forceState === 'boolean' ? forceState : (widget.style.display !== 'block');
+            widget.style.display = show ? 'block' : 'none';
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return "";
+            const d = new Date(isoString);
+            return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         }
 
         async function loadMessages() {
@@ -474,35 +746,72 @@
             const msgs = await res.json();
             const box = document.getElementById('chat-messages');
             box.innerHTML = msgs.map(m => {
-                const isRh = m.expediteur.includes('Valérie');
+                const isRh = m.expediteur.includes('Valérie') || m.expediteur.includes('RH');
+                const dateFormatted = m.dateEntretienProposee
+                    ? new Date(m.dateEntretienProposee).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+                    : '';
                 return `
                     <div class="msg-bubble ${isRh ? 'msg-rh' : 'msg-cand'}">
                         <div style="font-size:0.75rem;font-weight:700;opacity:0.8;margin-bottom:4px;">${m.expediteur}</div>
                         <div>${m.contenu}</div>
                         ${m.estInvitationEntretien ? `
-                            <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.9);color:var(--dark);font-size:0.82rem;">
-                                📅 <strong>Entretien Visio</strong><br/>Statut : ${m.statutEntretien}
+                            <div class="invite-card">
+                                <div style="font-weight:700;margin-bottom:4px;">📅 Invitation d'entretien vidéo</div>
+                                <div>Créneau : <strong>${dateFormatted}</strong></div>
+                                ${m.lienVisio ? `<div style="color:var(--primary);margin-top:2px;">Lien visio : ${m.lienVisio}</div>` : ''}
+                                <div style="margin-top:6px;">
+                                    <span class="badge" style="background:#fef3c7;color:#92400e;">${m.statutEntretien || 'En attente de confirmation du candidat'}</span>
+                                </div>
                             </div>` : ''}
+                        <div class="msg-time">${formatTime(m.horodatage)}</div>
                     </div>`;
             }).join('');
             box.scrollTop = box.scrollHeight;
         }
 
-        async function sendMessage(isInterview) {
+        async function sendChatMessage() {
             const input = document.getElementById('chat-input');
-            const dateVal = document.getElementById('interview-date').value;
-            if (!isInterview && !input.value.trim()) return;
+            const text = input.value.trim();
+            if (!text) return;
 
-            const proposedDate = dateVal ? new Date(dateVal).toISOString() : new Date(Date.now() + 86400000).toISOString();
             const payload = {
-                expediteur: "Valérie Perrin (RH)",
+                expediteur: "Valérie Perrin",
                 destinataire: "Thomas Dubois",
-                contenu: isInterview ? "Bonjour Thomas, votre profil nous intéresse beaucoup. Voici une proposition d'entretien vidéo :" : input.value,
-                estInvitationEntretien: isInterview,
-                dateEntretienProposee: proposedDate
+                contenu: text,
+                estInvitationEntretien: false
             };
-            await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            await fetch('/api/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
             input.value = '';
+            await loadMessages();
+        }
+
+        async function sendMeetingInvite() {
+            const dateVal = document.getElementById('interview-date').value;
+            const timeVal = document.getElementById('interview-time').value || "14:00";
+            const isVideo = document.getElementById('interview-video').checked;
+
+            const combinedDate = dateVal ? new Date(`${dateVal}T${timeVal}:00`) : new Date(Date.now() + 86400000);
+            const payload = {
+                expediteur: "Valérie Perrin",
+                destinataire: "Thomas Dubois",
+                contenu: isVideo
+                    ? "Proposition d'un entretien vidéo avec lien généré automatiquement."
+                    : "Proposition d'un créneau d'entretien.",
+                estInvitationEntretien: true,
+                dateEntretienProposee: combinedDate.toISOString(),
+                statutEntretien: "En attente de confirmation du candidat"
+            };
+
+            await fetch('/api/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            toggleMeetingWidget(false);
             await loadMessages();
         }
 
@@ -514,9 +823,9 @@
             ['offres', 'kanban', 'chat'].forEach(t => document.getElementById('nav-' + t).classList.toggle('active', t === tab));
 
             const titles = {
-                offres: ["Mes Offres de Stage", "Gérez vos offres actives, suivez leur visibilité et accédez aux candidatures reçues"],
-                kanban: ["Pipeline des Candidatures", "Glissez-déposez les candidats entre les étapes de recrutement"],
-                chat: ["Messagerie & Entretiens Visio", "Échangez en direct avec les candidats et planifiez vos créneaux"]
+                offres: ["Mes Offres de Stage", "Gérez vos offres actives et suivez les candidatures reçues"],
+                kanban: ["Suivi des offres", "Examinez les candidatures et faites évoluer leur statut dans le pipeline"],
+                chat: ["Messagerie", "Échangez avec les candidats et planifiez vos entretiens"]
             };
             document.getElementById('page-title').innerText = titles[tab][0];
             document.getElementById('page-subtitle').innerText = titles[tab][1];
@@ -531,12 +840,19 @@
             setTimeout(() => t.style.display = 'none', 3200);
         }
 
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.autocomplete-wrap')) {
+                document.getElementById('badge-suggestions').style.display = 'none';
+            }
+        });
+
         const conn = new signalR.HubConnectionBuilder().withUrl("/chathub").withAutomaticReconnect().build();
         conn.on("RecevoirMessage", () => loadMessages());
         conn.on("MiseAJourEntretien", () => loadMessages());
-        conn.on("NouvelleCandidatureRecue", () => { showToast("⚡ Nouvelle candidature 1-Clic reçue !"); loadAllData(); });
-        conn.start();
+        conn.on("NouvelleCandidatureRecue", () => { showToast("Nouvelle candidature reçue."); loadAllData(); });
+        conn.start().catch(() => {});
 
+        setDefaultTomorrow();
         loadAllData();
     </script>
 </body>
