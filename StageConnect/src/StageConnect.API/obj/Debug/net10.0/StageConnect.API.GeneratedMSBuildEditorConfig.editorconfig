@@ -26,3 +26,23 @@ build_property.EnableCodeStyleSeverity =
 [C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Partials/_AuthOverlay.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGFydGlhbHNcX0F1dGhPdmVybGF5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Partials/_Modals.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGFydGlhbHNcX01vZGFscy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Partials/_TabChat.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGFydGlhbHNcX1RhYkNoYXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Partials/_TabKanban.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGFydGlhbHNcX1RhYkthbmJhbi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/osama/IHM2-Groupe10/StageConnect/src/StageConnect.API/Pages/Partials/_TabOffres.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGFydGlhbHNcX1RhYk9mZnJlcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 

@@ -16,14 +16,48 @@ public class MessagesController : ControllerBase
     public MessagesController(AppDbContext db, IHubContext<ChatHub> hub) { _db = db; _hub = hub; }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<MessageDto>>> GetMessages()
+    public async Task<ActionResult<IEnumerable<MessageDto>>> GetMessages(
+        [FromQuery] int? offreId = null,
+        [FromQuery] string? contact = null,
+        [FromQuery] string? recruteurEmail = null)
     {
-        var msgs = await _db.Messages.OrderBy(m => m.Horodatage).ToListAsync();
+        var query = _db.Messages.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(recruteurEmail))
+        {
+            var emailNorm = recruteurEmail.Trim().ToLower();
+            var mesOffreIds = await _db.OffresStages
+                .Where(o => o.RecruteurEmail.ToLower() == emailNorm)
+                .Select(o => o.Id)
+                .ToListAsync();
+
+            query = query.Where(m => m.OffreStageId.HasValue && mesOffreIds.Contains(m.OffreStageId.Value));
+        }
+
+        if (offreId.HasValue)
+            query = query.Where(m => m.OffreStageId == offreId.Value);
+
+        if (!string.IsNullOrWhiteSpace(contact))
+        {
+            var contactNorm = contact.Trim().ToLower();
+            query = query.Where(m =>
+                m.Expediteur.ToLower() == contactNorm ||
+                m.Destinataire.ToLower() == contactNorm);
+        }
+
+        var msgs = await query.OrderBy(m => m.Horodatage).ToListAsync();
         return Ok(msgs.Select(m => new MessageDto
         {
-            Id = m.Id, Expediteur = m.Expediteur, Destinataire = m.Destinataire, Contenu = m.Contenu,
-            Horodatage = m.Horodatage, EstInvitationEntretien = m.EstInvitationEntretien,
-            DateEntretienProposee = m.DateEntretienProposee, LienVisio = m.LienVisio, StatutEntretien = m.StatutEntretien
+            Id = m.Id,
+            OffreStageId = m.OffreStageId,
+            Expediteur = m.Expediteur,
+            Destinataire = m.Destinataire,
+            Contenu = m.Contenu,
+            Horodatage = m.Horodatage,
+            EstInvitationEntretien = m.EstInvitationEntretien,
+            DateEntretienProposee = m.DateEntretienProposee,
+            LienVisio = m.LienVisio,
+            StatutEntretien = m.StatutEntretien
         }));
     }
 
@@ -32,15 +66,26 @@ public class MessagesController : ControllerBase
     {
         var msg = new Message
         {
-            Expediteur = dto.Expediteur, Destinataire = dto.Destinataire, Contenu = dto.Contenu,
-            Horodatage = DateTime.UtcNow, EstInvitationEntretien = dto.EstInvitationEntretien,
+            OffreStageId = dto.OffreStageId,
+            Expediteur = dto.Expediteur,
+            Destinataire = dto.Destinataire,
+            Contenu = dto.Contenu,
+            Horodatage = DateTime.UtcNow,
+            EstInvitationEntretien = dto.EstInvitationEntretien,
             DateEntretienProposee = dto.DateEntretienProposee,
-            LienVisio = dto.EstInvitationEntretien ? "https://meet.stageconnect.fr/entretien-thomas" : null,
+            LienVisio = dto.EstInvitationEntretien
+                ? $"https://meet.stageconnect.fr/entretien-{Guid.NewGuid().ToString("N")[..8]}"
+                : null,
             StatutEntretien = dto.StatutEntretien
         };
+
         _db.Messages.Add(msg);
         await _db.SaveChangesAsync();
-        dto.Id = msg.Id; dto.Horodatage = msg.Horodatage; dto.LienVisio = msg.LienVisio;
+
+        dto.Id = msg.Id;
+        dto.Horodatage = msg.Horodatage;
+        dto.LienVisio = msg.LienVisio;
+
         await _hub.Clients.All.SendAsync("RecevoirMessage", dto);
         return Ok(dto);
     }
@@ -50,9 +95,11 @@ public class MessagesController : ControllerBase
     {
         var msg = await _db.Messages.FindAsync(id);
         if (msg == null) return NotFound();
+
         msg.StatutEntretien = accepte
-            ? $"Entretien confirme pour le {msg.DateEntretienProposee:dd/MM a HH:mm}. Lien visio disponible."
-            : "Autre date demandee par le candidat.";
+            ? $"Entretien confirmé pour le {msg.DateEntretienProposee:dd/MM à HH:mm}. Lien visio disponible."
+            : "Autre date demandée par le candidat.";
+
         await _db.SaveChangesAsync();
         await _hub.Clients.All.SendAsync("MiseAJourEntretien", id, msg.StatutEntretien);
         return Ok(new { msg.StatutEntretien });

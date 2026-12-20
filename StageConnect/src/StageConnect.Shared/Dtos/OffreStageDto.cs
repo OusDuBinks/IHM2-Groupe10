@@ -15,6 +15,7 @@ public class OffreStageDto
     public List<string> BadgesCompetences { get; set; } = new();
     public DateTime DatePublication { get; set; } = DateTime.UtcNow;
     public int NombreVues { get; set; }
+    public string? RecruteurEmail { get; set; }
 }
 
 public class AlumniPostDto
@@ -48,6 +49,7 @@ public class CandidatureDto
 public class MessageDto
 {
     public int Id { get; set; }
+    public int? OffreStageId { get; set; }
     public string Expediteur { get; set; } = string.Empty;
     public string Destinataire { get; set; } = string.Empty;
     public string Contenu { get; set; } = string.Empty;
@@ -56,4 +58,5 @@ public class MessageDto
     public DateTime? DateEntretienProposee { get; set; }
     public string? LienVisio { get; set; }
     public string StatutEntretien { get; set; } = "En attente de confirmation du candidat";
+    public string? RecruteurEmail { get; set; }
 }

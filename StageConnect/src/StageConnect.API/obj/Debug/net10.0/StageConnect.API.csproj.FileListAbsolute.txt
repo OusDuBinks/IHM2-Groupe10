@@ -72,3 +72,10 @@ C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\StageConnect.API.pdb
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\StageConnect.API.genruntimeconfig.cache
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\ref\StageConnect.API.dll
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\l85lyyq4d4-{0}-pptiwmrhdm-pptiwmrhdm.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\cv4r7ffh76-{0}-una29m2zaj-una29m2zaj.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\pgrbllo1ku-{0}-rg9h1y9zv2-rg9h1y9zv2.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\65sfvtnzhi-{0}-dqhauwfqqk-dqhauwfqqk.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\jwfry7ujdk-{0}-xyq35mr39r-xyq35mr39r.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\4v0cjj6xds-{0}-7iq34tsnt9-7iq34tsnt9.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\dgtrsa5ibi-{0}-hs81bw9jpn-hs81bw9jpn.gz

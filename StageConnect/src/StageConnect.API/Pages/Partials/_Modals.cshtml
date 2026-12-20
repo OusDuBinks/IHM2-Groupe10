@@ -1,0 +1,167 @@
+<div id="drawer-backdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+<div id="side-drawer" class="side-drawer">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+            <h3 id="drawer-nom" style="margin:0;font-size:1.25rem;">Candidat</h3>
+            <small id="drawer-offre" style="color:var(--primary);font-weight:600;"></small>
+        </div>
+        <button onclick="closeDrawer()" class="btn btn-ghost" style="padding:6px 12px;">✕</button>
+    </div>
+    <div class="drawer-body">
+        <div>
+            <label>Candidat</label>
+            <p id="drawer-summary" style="margin:0 0 14px;"></p>
+            <label>Badges de compétences</label>
+            <div id="drawer-badges" style="margin-bottom:16px;"></div>
+            <label>Message d'accompagnement</label>
+            <div id="drawer-msg" style="background:var(--bg);padding:12px;border-radius:10px;color:var(--slate);font-style:italic;font-size:0.9rem;"></div>
+        </div>
+        <div class="pdf-viewer">
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="badge" style="background:#38bdf8;color:#0f172a;">Visionneuse PDF intégrée</span>
+                    <span id="drawer-pdf-name" style="font-size:0.82rem;color:#cbd5e1;font-weight:600;">cv.pdf</span>
+                </div>
+                <div class="pdf-page">
+                    <div style="border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:12px;">
+                        <div id="drawer-pdf-fullname" style="font-size:1.05rem;font-weight:800;"></div>
+                        <div id="drawer-pdf-subtitle" style="font-size:0.78rem;color:var(--muted);"></div>
+                    </div>
+                    <p style="margin:0 0 10px;"><strong>Compétences techniques :</strong> <span id="drawer-pdf-skills"></span></p>
+                    <p style="margin:0;"><strong>Message du candidat :</strong> <span id="drawer-pdf-msg"></span></p>
+                </div>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8;margin-top:12px;">Consultation directe dans le navigateur — aucun téléchargement local requis</div>
+        </div>
+    </div>
+    <div style="padding:18px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg);">
+        <button class="btn btn-danger" onclick="moveCandidate('Refusées')">Refuser</button>
+        <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" onclick="moveCandidate('En revue')">En revue</button>
+            <button class="btn btn-primary" onclick="moveCandidate('Entretien')">Déplacer vers : Entretien</button>
+        </div>
+    </div>
+</div>
+
+<div id="stepper-modal" class="modal">
+    <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="step-heading" style="margin:0;">Étape 1 — Informations générales</h3>
+            <span id="step-indicator" style="font-size:0.85rem;color:var(--primary);font-weight:700;">Étape 1 / 3</span>
+        </div>
+        <div class="stepper-bar">
+            <div id="pill-1" class="step-pill active"></div>
+            <div id="pill-2" class="step-pill"></div>
+            <div id="pill-3" class="step-pill"></div>
+        </div>
+
+        <div id="step-1">
+            <label>Titre de l'offre</label>
+            <input id="offre-titre" placeholder="Ex : Stage Développeur Full-Stack" />
+            <label>Type de contrat</label>
+            <select id="offre-type">
+                <option selected>Stage de fin d'études</option>
+                <option>Stage de perfectionnement</option>
+                <option>Stage en cours de cursus</option>
+            </select>
+            <label>Lieu</label>
+            <input id="offre-lieu" placeholder="Ex : Grenoble (38)" />
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button class="btn btn-ghost" onclick="closeStepper()">Annuler</button>
+                <button class="btn btn-primary" onclick="goStep(2)">Suivant</button>
+            </div>
+        </div>
+
+        <div id="step-2" style="display:none;">
+            <label>Missions (Éditeur de texte riche)</label>
+            <div class="wysiwyg-toolbar">
+                <button type="button" class="wysiwyg-btn" onclick="execFormat('bold')"><b>G</b></button>
+                <button type="button" class="wysiwyg-btn" onclick="execFormat('italic')"><i>I</i></button>
+                <button type="button" class="wysiwyg-btn" onclick="execFormat('insertUnorderedList')">• Liste</button>
+            </div>
+            <div id="offre-wysiwyg" class="wysiwyg-editor" contenteditable="true"></div>
+
+            <label>Badges de compétences requises (auto-complétion)</label>
+            <div class="selected-badges" id="selected-badges-container"></div>
+            <div class="autocomplete-wrap">
+                <input id="badge-autocomplete-input" placeholder="Tapez une compétence (ex: C#, MVVM, .NET MAUI)..."
+                       oninput="filterBadgeSuggestions()" onfocus="filterBadgeSuggestions()"
+                       onkeydown="handleBadgeKeydown(event)" autocomplete="off" />
+                <div id="badge-suggestions" class="autocomplete-suggestions"></div>
+            </div>
+
+            <label>Durée (en mois)</label>
+            <input type="number" id="offre-duree" value="6" min="2" max="12" />
+
+            <div style="display:flex;justify-content:space-between;">
+                <button class="btn btn-ghost" onclick="goStep(1)">Précédent</button>
+                <button class="btn btn-primary" onclick="goStep(3)">Suivant</button>
+            </div>
+        </div>
+
+        <div id="step-3" style="display:none;">
+            <label>Gratification mensuelle (€)</label>
+            <input type="number" id="offre-gratification" value="1200" />
+            <label>Date de début</label>
+            <input type="date" id="offre-date-debut" />
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0 20px;">
+                <input type="checkbox" id="offre-teletravail" checked style="width:auto;margin:0;" />
+                Télétravail partiel autorisé
+            </label>
+            <div style="display:flex;justify-content:space-between;">
+                <button class="btn btn-ghost" onclick="goStep(2)">Précédent</button>
+                <button class="btn btn-primary" onclick="openMobilePreview()">Prévisualiser &amp; Publier</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="preview-modal" class="modal">
+    <div class="modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 6px;">Aperçu étudiant sur mobile</h3>
+        <p style="margin:0;color:var(--muted);font-size:0.88rem;">Vérifiez le rendu de l'offre avant publication</p>
+
+        <div class="mobile-preview-frame" style="text-align:left;">
+            <div class="mobile-notch"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="badge" id="prev-contrat">Stage de fin d'études</span>
+                <span id="prev-remote" class="badge badge-hybrid">Télétravail partiel</span>
+            </div>
+            <div id="prev-titre" style="font-size:1.05rem;font-weight:800;color:var(--dark);margin-bottom:4px;"></div>
+            <div id="prev-meta" style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;"></div>
+            <div id="prev-desc" style="font-size:0.82rem;color:var(--slate);line-height:1.45;background:white;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;"></div>
+            <div id="prev-badges" style="margin-bottom:12px;"></div>
+            <div style="background:var(--primary);color:white;text-align:center;padding:8px;border-radius:10px;font-size:0.82rem;font-weight:700;">
+                Postuler en 1 clic
+            </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;gap:12px;">
+            <button class="btn btn-ghost" onclick="closePreview()">Retour à l'édition</button>
+            <button class="btn btn-primary" style="background:var(--success);" onclick="confirmPublishOffre()">Confirmer la publication</button>
+        </div>
+    </div>
+</div>
+
+<div id="delete-offre-modal" class="modal">
+    <div class="modal-card" style="width:460px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+            <div style="width:42px;height:42px;border-radius:12px;background:#fee2e2;color:var(--danger);display:grid;place-items:center;font-size:1.3rem;">⚠️</div>
+            <div>
+                <h3 style="margin:0;font-size:1.15rem;">Supprimer cette offre ?</h3>
+                <div id="delete-offre-title" style="font-size:0.85rem;color:var(--muted);font-weight:600;"></div>
+            </div>
+        </div>
+
+        <p style="font-size:0.9rem;color:var(--slate);line-height:1.5;margin:10px 0;">
+            Cette action est irréversible. L'offre sera retirée du portail recruteur et de l'application mobile.
+        </p>
+
+        <div id="delete-offre-warning" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 12px;border-radius:10px;font-size:0.84rem;margin-bottom:16px;"></div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+            <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Annuler</button>
+            <button type="button" class="btn btn-danger" onclick="confirmDeleteOffre()">Confirmer la suppression</button>
+        </div>
+    </div>
+</div>

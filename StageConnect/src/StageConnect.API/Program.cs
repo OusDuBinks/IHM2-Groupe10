@@ -1,6 +1,6 @@
-﻿using System.Collections.Concurrent;
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using StageConnect.API.Controllers;
 using StageConnect.API.Data;
 using StageConnect.API.Models;
 using StageConnect.Shared.Dtos;
@@ -16,18 +16,69 @@ builder.Services.AddCors(opt => opt.AddDefaultPolicy(p => p.AllowAnyOrigin().All
 
 var app = builder.Build();
 
-var comptesValides = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-{
-    ["thomas.dubois@etu.univ-grenoble-alpes.fr"] = "Stage2026!",
-    ["thomas.dubois@univ-grenoble-alpes.fr"] = "Stage2026!",
-    ["sarah.benali@etu.univ-grenoble-alpes.fr"] = "Grenoble38!",
-    ["sarah.benali@univ-grenoble-alpes.fr"] = "Grenoble38!"
-};
-
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+
+    if (!db.Utilisateurs.Any())
+    {
+        db.Utilisateurs.AddRange(
+            new Utilisateur
+            {
+                NomComplet = "Valérie Perrin",
+                Email = "valerie.perrin@soprasteria.com",
+                MotDePasseHash = AuthController.HashPassword("Demo1234!"),
+                Role = "Recruteur",
+                Entreprise = "Sopra Steria",
+                FicheEntrepriseValidee = true
+            },
+            new Utilisateur
+            {
+                NomComplet = "Marc Lefèvre",
+                Email = "marc.lefevre@capgemini.com",
+                MotDePasseHash = AuthController.HashPassword("Demo1234!"),
+                Role = "Recruteur",
+                Entreprise = "Capgemini",
+                FicheEntrepriseValidee = true
+            },
+            new Utilisateur
+            {
+                NomComplet = "Claire Moreau",
+                Email = "claire.moreau@st.com",
+                MotDePasseHash = AuthController.HashPassword("Demo1234!"),
+                Role = "Recruteur",
+                Entreprise = "STMicroelectronics",
+                FicheEntrepriseValidee = true
+            },
+            new Utilisateur
+            {
+                NomComplet = "Sophie Laurent",
+                Email = "sophie.laurent@se.com",
+                MotDePasseHash = AuthController.HashPassword("Demo1234!"),
+                Role = "Recruteur",
+                Entreprise = "Schneider Electric",
+                FicheEntrepriseValidee = true
+            },
+            new Utilisateur
+            {
+                NomComplet = "Thomas Dubois",
+                Email = "thomas.dubois@etu.univ-grenoble-alpes.fr",
+                MotDePasseHash = AuthController.HashPassword("Stage2026!"),
+                Role = "Etudiant",
+                Entreprise = "UGA"
+            },
+            new Utilisateur
+            {
+                NomComplet = "Sarah Benali",
+                Email = "sarah.benali@etu.univ-grenoble-alpes.fr",
+                MotDePasseHash = AuthController.HashPassword("Grenoble38!"),
+                Role = "Etudiant",
+                Entreprise = "UGA"
+            }
+        );
+        db.SaveChanges();
+    }
 
     if (!db.Candidats.Any())
     {
@@ -53,12 +104,17 @@ using (var scope = app.Services.CreateScope())
                 BadgesTechniquesCsv = "React,C#,Azure,SQL"
             }
         );
+        db.SaveChanges();
+    }
 
+    if (!db.OffresStages.Any())
+    {
         db.OffresStages.AddRange(
             new OffreStage
             {
                 Titre = "Stage Développeur .NET MAUI",
                 Entreprise = "Sopra Steria",
+                RecruteurEmail = "valerie.perrin@soprasteria.com",
                 Localisation = "Grenoble (38)",
                 Description = "Conception et développement d'une application mobile .NET MAUI connectée à ASP.NET Core.",
                 DureeMois = 6,
@@ -70,6 +126,7 @@ using (var scope = app.Services.CreateScope())
             {
                 Titre = "Stage Ingénieur Cloud & API .NET",
                 Entreprise = "Capgemini",
+                RecruteurEmail = "marc.lefevre@capgemini.com",
                 Localisation = "Meylan (38)",
                 Description = "Développement de microservices REST en C# .NET et déploiement continu sur Azure.",
                 DureeMois = 6,
@@ -81,6 +138,7 @@ using (var scope = app.Services.CreateScope())
             {
                 Titre = "Stage Développeur Logiciel Industriel",
                 Entreprise = "STMicroelectronics",
+                RecruteurEmail = "claire.moreau@st.com",
                 Localisation = "Crolles (38)",
                 Description = "Création d'outils de visualisation temps réel pour les lignes de production semi-conducteurs.",
                 DureeMois = 5,
@@ -92,6 +150,7 @@ using (var scope = app.Services.CreateScope())
             {
                 Titre = "Stage Analyste UX / Développeur Front",
                 Entreprise = "Schneider Electric",
+                RecruteurEmail = "sophie.laurent@se.com",
                 Localisation = "Grenoble (38)",
                 Description = "Prototypage Figma et intégration d'interfaces web accessibles pour la gestion énergétique.",
                 DureeMois = 4,
@@ -100,18 +159,36 @@ using (var scope = app.Services.CreateScope())
                 BadgesCsv = "Figma,UX/UI,HTML/CSS,Blazor"
             }
         );
+        db.SaveChanges();
+    }
 
-        db.Candidatures.Add(new Candidature
+    if (!db.Candidatures.Any())
+    {
+        var offreSopra = db.OffresStages.FirstOrDefault(o => o.Entreprise == "Sopra Steria");
+        var thomas = db.Candidats.FirstOrDefault(c => c.EmailUniversitaire.StartsWith("thomas.dubois"));
+        if (offreSopra != null && thomas != null)
         {
-            OffreStageId = 1,
-            CandidatId = 1,
-            MessageAccompagnement = "Très motivé par .NET MAUI et l'ergonomie IHM.",
-            StatutKanban = "Nouvelles"
-        });
+            db.Candidatures.Add(new Candidature
+            {
+                OffreStageId = offreSopra.Id,
+                CandidatId = thomas.Id,
+                MessageAccompagnement = "Très motivé par .NET MAUI et l'ergonomie IHM.",
+                StatutKanban = "Nouvelles"
+            });
+            db.SaveChanges();
+        }
+    }
+
+    if (!db.Messages.Any())
+    {
+        var idSopra = db.OffresStages.FirstOrDefault(o => o.Entreprise == "Sopra Steria")?.Id;
+        var idCapgemini = db.OffresStages.FirstOrDefault(o => o.Entreprise == "Capgemini")?.Id;
+        var idSt = db.OffresStages.FirstOrDefault(o => o.Entreprise == "STMicroelectronics")?.Id;
 
         db.Messages.AddRange(
             new Message
             {
+                OffreStageId = idSopra,
                 Expediteur = "Valérie Perrin (RH - Sopra Steria)",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour Thomas, votre profil .NET MAUI a retenu notre attention. Êtes-vous disponible pour une visio ?",
@@ -120,6 +197,7 @@ using (var scope = app.Services.CreateScope())
             },
             new Message
             {
+                OffreStageId = idCapgemini,
                 Expediteur = "Marc Lefèvre (Tech Lead - Capgemini)",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour Thomas, nous aimerions échanger avec vous au sujet du stage Cloud & API .NET.",
@@ -128,13 +206,13 @@ using (var scope = app.Services.CreateScope())
             },
             new Message
             {
+                OffreStageId = idSt,
                 Expediteur = "Claire Moreau (Talent - STMicroelectronics)",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour, votre parcours à l'UGA correspond bien à nos besoins sur le site de Crolles.",
                 EstInvitationEntretien = false
             }
         );
-
         db.SaveChanges();
     }
 }
@@ -153,6 +231,7 @@ static LoginResponseDto MapCandidatToDto(Candidat c) => new()
     EtudiantId = c.Id,
     NomComplet = c.NomComplet,
     Email = c.EmailUniversitaire,
+    Role = "Etudiant",
     Diplome = c.Diplome,
     Etablissement = c.Etablissement,
     Formation = $"{c.Diplome} — {c.Etablissement}",
@@ -163,60 +242,7 @@ static LoginResponseDto MapCandidatToDto(Candidat c) => new()
         .ToList()
 };
 
-app.MapPost("/api/auth/login", async (LoginRequestDto req, AppDbContext db) =>
-{
-    var email = req.Email?.Trim() ?? string.Empty;
-    if (!comptesValides.TryGetValue(email, out var motDePasseAttendu) || motDePasseAttendu != req.Password)
-        return Results.Unauthorized();
-
-    var candidat = await db.Candidats.FirstOrDefaultAsync(c =>
-        c.EmailUniversitaire.ToLower() == email.ToLower())
-        ?? await db.Candidats.FirstAsync();
-
-    return Results.Ok(MapCandidatToDto(candidat));
-});
-
-app.MapPost("/api/auth/register", async (RegisterRequestDto req, AppDbContext db) =>
-{
-    var email = req.Email?.Trim() ?? string.Empty;
-    var nom = req.NomComplet?.Trim() ?? string.Empty;
-
-    if (string.IsNullOrWhiteSpace(nom) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(req.Password))
-        return Results.BadRequest("Tous les champs obligatoires doivent être renseignés.");
-
-    if (comptesValides.ContainsKey(email) || await db.Candidats.AnyAsync(c => c.EmailUniversitaire.ToLower() == email.ToLower()))
-        return Results.Conflict("Un compte existe déjà avec cette adresse e-mail.");
-
-    var candidat = new Candidat
-    {
-        NomComplet = nom,
-        EmailUniversitaire = email,
-        Diplome = string.IsNullOrWhiteSpace(req.Diplome) ? "Master Informatique" : req.Diplome.Trim(),
-        Etablissement = string.IsNullOrWhiteSpace(req.Etablissement) ? "UGA" : req.Etablissement.Trim(),
-        CvPdfFileName = "Aucun CV importé",
-        TauxCompletion = 70,
-        BadgesTechniquesCsv = "C#,.NET MAUI,SQL"
-    };
-
-    db.Candidats.Add(candidat);
-
-    // Crée un message d'accueil personnel pour le nouvel inscrit
-    db.Messages.Add(new Message
-    {
-        Expediteur = "Valérie Perrin (RH - Sopra Steria)",
-        Destinataire = nom,
-        Contenu = $"Bienvenue sur StageConnect {nom} ! N'hésitez pas à me contacter ici pour vos questions sur nos offres.",
-        EstInvitationEntretien = false,
-        Horodatage = DateTime.Now
-    });
-
-    await db.SaveChangesAsync();
-    comptesValides[email] = req.Password;
-
-    return Results.Ok(MapCandidatToDto(candidat));
-});
-
-// Messages strictement filtrés pour l'utilisateur connecté
+// Conservé pour le ChatViewModel mobile
 app.MapGet("/api/chat/messages", async (string? utilisateur, AppDbContext db) =>
 {
     var query = db.Messages.AsQueryable();
@@ -234,6 +260,7 @@ app.MapGet("/api/chat/messages", async (string? utilisateur, AppDbContext db) =>
         .Select(m => new MessageDto
         {
             Id = m.Id,
+            OffreStageId = m.OffreStageId,
             Expediteur = m.Expediteur,
             Destinataire = m.Destinataire,
             Contenu = m.Contenu,
@@ -266,22 +293,23 @@ app.MapPut("/api/profil/{id:int}", async (int id, UpdateProfileRequestDto req, A
         return Results.NotFound("Profil étudiant introuvable.");
 
     var nouveauNom = req.NomComplet?.Trim() ?? string.Empty;
-    var nouvelEmail = req.Email?.Trim() ?? string.Empty;
+    var nouvelEmail = req.Email?.Trim().ToLower() ?? string.Empty;
 
     if (string.IsNullOrWhiteSpace(nouveauNom) || string.IsNullOrWhiteSpace(nouvelEmail) || !nouvelEmail.Contains('@'))
         return Results.BadRequest("Le nom complet et une adresse e-mail valide sont obligatoires.");
 
-    // Vérifie que le nouvel e-mail n'est pas déjà pris par un autre étudiant
     var emailPris = await db.Candidats.AnyAsync(c =>
-        c.Id != id && c.EmailUniversitaire.ToLower() == nouvelEmail.ToLower());
+        c.Id != id && c.EmailUniversitaire.ToLower() == nouvelEmail);
     if (emailPris)
         return Results.Conflict("Cette adresse e-mail est déjà utilisée par un autre compte.");
 
-    // Migre le mot de passe en mémoire si l'adresse e-mail a changé
-    if (!candidat.EmailUniversitaire.Equals(nouvelEmail, StringComparison.OrdinalIgnoreCase) &&
-        comptesValides.TryRemove(candidat.EmailUniversitaire, out var motDePasse))
+    // Synchronise aussi la table Utilisateurs pour la prochaine connexion
+    var ancienEmail = candidat.EmailUniversitaire.ToLower();
+    var user = await db.Utilisateurs.FirstOrDefaultAsync(u => u.Email.ToLower() == ancienEmail);
+    if (user != null)
     {
-        comptesValides[nouvelEmail] = motDePasse;
+        user.NomComplet = nouveauNom;
+        user.Email = nouvelEmail;
     }
 
     candidat.NomComplet = nouveauNom;
@@ -297,7 +325,6 @@ app.MapPut("/api/profil/{id:int}", async (int id, UpdateProfileRequestDto req, A
 
     candidat.BadgesTechniquesCsv = string.Join(",", badgesPropres);
 
-    // Calcul dynamique du taux de complétion du profil
     var score = 40;
     if (!string.IsNullOrWhiteSpace(candidat.Diplome) && !string.IsNullOrWhiteSpace(candidat.Etablissement)) score += 20;
     if (badgesPropres.Count > 0) score += 20;

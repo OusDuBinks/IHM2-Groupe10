@@ -1,0 +1,197 @@
+function switchAuthMode(mode) {
+    document.getElementById("auth-error").style.display = "none";
+    document.getElementById("login-form").style.display = mode === "login" ? "block" : "none";
+    document.getElementById("register-form").style.display = mode === "register" ? "block" : "none";
+    document.getElementById("tab-btn-login").classList.toggle("active", mode === "login");
+    document.getElementById("tab-btn-register").classList.toggle("active", mode === "register");
+}
+
+function showAuthError(msg) {
+    const el = document.getElementById("auth-error");
+    el.innerText = msg;
+    el.style.display = "block";
+}
+
+function togglePwd(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.innerText = isHidden ? "🙈" : "👁️";
+}
+
+function setFieldError(inputId, show, customMsg) {
+    const input = document.getElementById(inputId);
+    const err = document.getElementById("err-" + inputId);
+    if (!input || !err) return;
+    if (customMsg) err.innerText = customMsg;
+    input.classList.toggle("input-invalid", show);
+    err.style.display = show ? "block" : "none";
+}
+
+function clearFieldError(inputId) {
+    setFieldError(inputId, false);
+}
+
+function updateRuleState(ruleId, isValid, label) {
+    const el = document.getElementById(ruleId);
+    el.classList.toggle("valid", isValid);
+    el.innerHTML = `<span>${isValid ? "✓" : "○"}</span> ${label}`;
+}
+
+function checkPasswordStrength() {
+    const pwd = document.getElementById("reg-password").value;
+    const checks = {
+        len: pwd.length >= 8,
+        upper: /[A-Z]/.test(pwd),
+        lower: /[a-z]/.test(pwd),
+        num: /[0-9]/.test(pwd),
+        spec: /[^a-zA-Z0-9]/.test(pwd)
+    };
+
+    updateRuleState("rule-len", checks.len, "8 caractères min.");
+    updateRuleState("rule-upper", checks.upper, "1 majuscule (A-Z)");
+    updateRuleState("rule-lower", checks.lower, "1 minuscule (a-z)");
+    updateRuleState("rule-num", checks.num, "1 chiffre (0-9)");
+    updateRuleState("rule-spec", checks.spec, "1 caractère spécial (!, #, $, ?, ...)");
+
+    const allValid = Object.values(checks).every(Boolean);
+    document.getElementById("reg-password").classList.toggle("input-valid", allValid);
+    if (allValid) clearFieldError("reg-password");
+    if (document.getElementById("reg-password-confirm").value) checkPasswordMatch();
+    return allValid;
+}
+
+function checkPasswordMatch() {
+    const pwd = document.getElementById("reg-password").value;
+    const confirm = document.getElementById("reg-password-confirm").value;
+    const mismatch = confirm.length > 0 && pwd !== confirm;
+    setFieldError("reg-password-confirm", mismatch);
+    return !mismatch && confirm.length > 0;
+}
+
+function resetRecruiterWorkspace() {
+    AppState.offres = [];
+    AppState.candidatures = [];
+    AppState.activeChatThread = null;
+    AppState.visibleThreads = [];
+    AppState.selectedCandidature = null;
+    AppState.editingOffreId = null;
+    AppState.deletingOffreId = null;
+
+    document.getElementById("kanban-offre-filter").value = "";
+    document.getElementById("chat-offre-filter").value = "";
+    document.getElementById("offres-container").innerHTML = "";
+    document.getElementById("kanban-container").innerHTML = "";
+    document.getElementById("chat-contacts-list").innerHTML = "";
+    document.getElementById("chat-messages").innerHTML = "";
+    ["kpi-offres", "kpi-total", "kpi-new", "kpi-interview", "badge-nb-offres", "badge-nb-cands"]
+        .forEach(id => { document.getElementById(id).innerText = "0"; });
+}
+
+function applyUserSession(user) {
+    resetRecruiterWorkspace();
+    AppState.currentUser = user;
+    localStorage.setItem("stageconnect_user", JSON.stringify(user));
+
+    const initials = (user.nomComplet || "RH").split(" ").map(p => p[0]).join("").substring(0, 2).toUpperCase();
+    document.getElementById("user-avatar").innerText = initials || "RH";
+    document.getElementById("user-name").innerText = user.nomComplet;
+    document.getElementById("user-company").innerText = `${user.entreprise || "Entreprise"} • Fiche validée`;
+
+    document.getElementById("auth-overlay").style.display = "none";
+    switchTab("offres");
+    loadAllData();
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    document.getElementById("auth-error").style.display = "none";
+
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    let hasError = false;
+
+    if (!email || !EMAIL_REGEX.test(email)) {
+        setFieldError("login-email", true, !email ? "L'adresse e-mail est obligatoire." : "Format d'adresse e-mail invalide.");
+        hasError = true;
+    } else clearFieldError("login-email");
+
+    if (!password) {
+        setFieldError("login-password", true, "Veuillez saisir votre mot de passe.");
+        hasError = true;
+    } else clearFieldError("login-password");
+
+    if (hasError) return;
+
+    const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, motDePasse: password })
+    });
+    const data = await res.json();
+    if (!res.ok) return showAuthError(data.message || "Erreur de connexion.");
+
+    if (data.role && data.role !== "Recruteur") {
+        return showAuthError("Ce portail est réservé aux comptes recruteurs.");
+    }
+
+    applyUserSession(data);
+    showToast(`Bienvenue ${data.nomComplet} !`);
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    document.getElementById("auth-error").style.display = "none";
+
+    const nom = document.getElementById("reg-nom").value.trim();
+    const entreprise = document.getElementById("reg-entreprise").value.trim();
+    const email = document.getElementById("reg-email").value.trim();
+    const password = document.getElementById("reg-password").value;
+    const confirm = document.getElementById("reg-password-confirm").value;
+
+    let firstInvalid = null;
+    if (!nom) { setFieldError("reg-nom", true); firstInvalid ??= "reg-nom"; } else clearFieldError("reg-nom");
+    if (!entreprise) { setFieldError("reg-entreprise", true); firstInvalid ??= "reg-entreprise"; } else clearFieldError("reg-entreprise");
+    if (!email || !EMAIL_REGEX.test(email)) {
+        setFieldError("reg-email", true, !email ? "L'adresse e-mail est obligatoire." : "Format invalide (attendu : exemple@domaine.fr).");
+        firstInvalid ??= "reg-email";
+    } else clearFieldError("reg-email");
+    if (!checkPasswordStrength()) { setFieldError("reg-password", true); firstInvalid ??= "reg-password"; }
+    if (!confirm || password !== confirm) {
+        setFieldError("reg-password-confirm", true, !confirm ? "Veuillez confirmer votre mot de passe." : "Les deux mots de passe ne correspondent pas.");
+        firstInvalid ??= "reg-password-confirm";
+    } else clearFieldError("reg-password-confirm");
+
+    if (firstInvalid) { document.getElementById(firstInvalid).focus(); return; }
+
+    const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            nomComplet: nom,
+            entreprise,
+            email,
+            motDePasse: password,
+            role: "Recruteur"
+        })
+    });
+    const data = await res.json();
+    if (!res.ok) return showAuthError(data.message || "Erreur lors de l'inscription.");
+
+    applyUserSession(data);
+    showToast("Compte créé ! Publiez votre première offre.");
+}
+
+async function demoQuickLogin() {
+    document.getElementById("login-email").value = "valerie.perrin@soprasteria.com";
+    document.getElementById("login-password").value = "Demo1234!";
+    const fakeEvent = { preventDefault: () => {} };
+    await handleLogin(fakeEvent);
+}
+
+function logout() {
+    localStorage.removeItem("stageconnect_user");
+    AppState.currentUser = null;
+    resetRecruiterWorkspace();
+    document.getElementById("auth-overlay").style.display = "flex";
+}
