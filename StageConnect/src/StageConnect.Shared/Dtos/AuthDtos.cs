@@ -41,4 +41,5 @@ public class LoginResponseDto
     public string CvPdfFileName { get; set; } = "Aucun CV importé";
     public int TauxCompletion { get; set; } = 70;
     public List<string> BadgesTechniques { get; set; } = new();
+    public string? Token { get; set; }
 }

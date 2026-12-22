@@ -2,85 +2,164 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.FeedPage"
-             Title="Accueil" BackgroundColor="{StaticResource PageBackground}">
+             Title="Accueil"
+             BackgroundColor="#F1F5F9">
 
-    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding ChargerFluxCommand}">
+    <RefreshView IsRefreshing="{Binding IsRefreshing}"
+                 Command="{Binding ChargerFluxCommand}"
+                 RefreshColor="#4F46E5">
         <ScrollView>
-            <VerticalStackLayout Padding="16" Spacing="16">
+            <VerticalStackLayout Padding="14,12,14,20" Spacing="16">
 
-                <!-- En-tête -->
+                <!-- En-tête d'accueil -->
+                <Border BackgroundColor="#4F46E5"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18"
+                        Padding="18,16">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                            <Label Text="{Binding MessageBienvenue}"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   TextColor="White" />
+                            <Label Text="Trouvez votre stage PFE ou M1 en quelques secondes."
+                                   FontSize="13"
+                                   TextColor="#E0E7FF" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="↻"
+                                FontSize="19"
+                                FontAttributes="Bold"
+                                BackgroundColor="#3730A3"
+                                TextColor="White"
+                                WidthRequest="44"
+                                HeightRequest="44"
+                                CornerRadius="12"
+                                Command="{Binding ChargerFluxCommand}"
+                                VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- Erreur réseau éventuelle (masquée si vide) -->
+                <Border BackgroundColor="#FEF2F2"
+                        Stroke="#FECACA"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 10"
+                        Padding="12,8"
+                        IsVisible="True">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding StatusMessage}" Value="">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Label Text="{Binding StatusMessage}"
+                           FontSize="12.5"
+                           TextColor="#B91C1C"
+                           FontAttributes="Bold" />
+                </Border>
+
+                <!-- En-tête Offres à la une -->
                 <Grid ColumnDefinitions="*,Auto">
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="{Binding MessageBienvenue}" FontSize="22" FontAttributes="Bold"
-                            TextColor="{StaticResource TextPrimary}" />
-                        <Label Text="Trouvez votre stage PFE ou M1 en quelques secondes" FontSize="14"
-                               TextColor="{StaticResource TextSecondary}" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1" Text="↻" FontSize="18" FontAttributes="Bold"
-                            BackgroundColor="{StaticResource PrimaryLight}" TextColor="{StaticResource PrimaryDark}"
-                            WidthRequest="44" HeightRequest="44" CornerRadius="12"
-                            Command="{Binding ChargerFluxCommand}" VerticalOptions="Center" />
-                </Grid>
-
-                <!-- Section Aperçu des Offres -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                    <Label Grid.Column="0" Text="Offres à la une" FontSize="18" FontAttributes="Bold"
-                           TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
-                    <Button Grid.Column="1" Text="Voir tout →"
-                            BackgroundColor="{StaticResource PrimaryLight}" TextColor="{StaticResource PrimaryDark}"
-                            FontSize="13" FontAttributes="Bold" CornerRadius="10" HeightRequest="36" Padding="12,0"
+                    <Label Grid.Column="0"
+                           Text="Offres à la une"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="#0F172A"
+                           VerticalOptions="Center" />
+                    <Button Grid.Column="1"
+                            Text="Voir tout →"
+                            BackgroundColor="#EEF2FF"
+                            TextColor="#4F46E5"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="36"
+                            Padding="12,0"
                             Clicked="OnVoirToutesOffresClicked" />
                 </Grid>
 
-                <Label Text="{Binding StatusMessage}" FontSize="13" TextColor="{StaticResource Danger}"
-                       FontAttributes="Bold" />
-
                 <!-- Aperçu limité à 2 offres -->
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding OffresApercu}" Spacing="14">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding OffresApercu}" Spacing="12">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="16" StrokeShape="RoundRectangle 16"
-                                    BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}">
+                            <Border Padding="16"
+                                    StrokeShape="RoundRectangle 16"
+                                    BackgroundColor="White"
+                                    Stroke="#E2E8F0"
+                                    StrokeThickness="1">
                                 <VerticalStackLayout Spacing="10">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <Label Text="{Binding Entreprise}" TextColor="{StaticResource Primary}"
-                                               FontSize="13" FontAttributes="Bold" VerticalOptions="Center" />
-                                        <Border Grid.Column="1" IsVisible="{Binding TeletravailAutorise}"
-                                                BackgroundColor="{StaticResource SuccessLight}" StrokeThickness="0"
-                                                StrokeShape="RoundRectangle 8" Padding="8,4">
-                                            <Label Text="Hybride / Télétravail" TextColor="{StaticResource Success}"
-                                                   FontSize="11" FontAttributes="Bold" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding Entreprise}"
+                                               TextColor="#4F46E5"
+                                               FontSize="12.5"
+                                               FontAttributes="Bold"
+                                               VerticalOptions="Center" />
+                                        <Border Grid.Column="1"
+                                                IsVisible="{Binding TeletravailAutorise}"
+                                                BackgroundColor="#ECFDF5"
+                                                Stroke="#A7F3D0"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 8"
+                                                Padding="8,3">
+                                            <Label Text="Hybride / Télétravail"
+                                                   TextColor="#047857"
+                                                   FontSize="11"
+                                                   FontAttributes="Bold" />
                                         </Border>
                                     </Grid>
 
-                                    <Label Text="{Binding Titre}" FontSize="18" FontAttributes="Bold"
-                                           TextColor="{StaticResource TextPrimary}" />
+                                    <Label Text="{Binding Titre}"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           TextColor="#0F172A" />
 
-                                    <HorizontalStackLayout Spacing="12">
-                                        <Label Text="{Binding Localisation, StringFormat='📍 {0}'}" FontSize="13"
-                                               TextColor="{StaticResource TextSecondary}" />
-                                        <Label Text="{Binding DureeMois, StringFormat='⏳ {0} mois'}" FontSize="13"
-                                               TextColor="{StaticResource TextSecondary}" />
-                                        <Label Text="{Binding Gratification, StringFormat='💶 {0:F0} €/mois'}" FontSize="13"
-                                               FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
-                                    </HorizontalStackLayout>
+                                    <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                                        <Label Text="{Binding Localisation, StringFormat='📍 {0}'}"
+                                               FontSize="13"
+                                               TextColor="#475569"
+                                               Margin="0,0,12,4" />
+                                        <Label Text="{Binding DureeMois, StringFormat='⏳ {0} mois'}"
+                                               FontSize="13"
+                                               TextColor="#475569"
+                                               Margin="0,0,12,4" />
+                                        <Label Text="{Binding Gratification, StringFormat='💶 {0:F0} €/mois'}"
+                                               FontSize="13"
+                                               FontAttributes="Bold"
+                                               TextColor="#059669"
+                                               Margin="0,0,0,4" />
+                                    </FlexLayout>
 
-                                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding BadgesCompetences}" Spacing="6">
+                                    <FlexLayout BindableLayout.ItemsSource="{Binding BadgesCompetences}"
+                                                Wrap="Wrap"
+                                                JustifyContent="Start"
+                                                AlignItems="Center">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Padding="10,4" StrokeShape="RoundRectangle 8"
-                                                        BackgroundColor="{StaticResource PrimaryLight}" StrokeThickness="0">
-                                                    <Label Text="{Binding .}" TextColor="{StaticResource PrimaryDark}"
-                                                           FontSize="12" FontAttributes="Bold" VerticalOptions="Center" />
+                                                <Border Margin="0,0,6,6"
+                                                        Padding="10,4"
+                                                        StrokeShape="RoundRectangle 8"
+                                                        BackgroundColor="#EEF2FF"
+                                                        Stroke="#C7D2FE"
+                                                        StrokeThickness="1">
+                                                    <Label Text="{Binding .}"
+                                                           TextColor="#3730A3"
+                                                           FontSize="11.5"
+                                                           FontAttributes="Bold" />
                                                 </Border>
                                             </DataTemplate>
                                         </BindableLayout.ItemTemplate>
-                                    </HorizontalStackLayout>
+                                    </FlexLayout>
 
-                                    <Button Text="Consulter &amp; Postuler en 1-Clic →"
-                                            BackgroundColor="{StaticResource Primary}" TextColor="White"
-                                            FontAttributes="Bold" CornerRadius="10" HeightRequest="44"
-                                            Margin="0,4,0,0" Clicked="OnSelectOfferClicked" CommandParameter="{Binding .}" />
+                                    <Button Text="Consulter &amp; postuler en 1-Clic →"
+                                            BackgroundColor="#4F46E5"
+                                            TextColor="White"
+                                            FontSize="13.5"
+                                            FontAttributes="Bold"
+                                            CornerRadius="10"
+                                            HeightRequest="44"
+                                            Clicked="OnSelectOfferClicked"
+                                            CommandParameter="{Binding .}" />
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
@@ -88,30 +167,50 @@
                 </VerticalStackLayout>
 
                 <Button Text="{Binding NombreOffresTexte}"
-                        BackgroundColor="{StaticResource PrimaryDark}" TextColor="White"
-                        FontAttributes="Bold" CornerRadius="12" HeightRequest="48"
+                        BackgroundColor="#312E81"
+                        TextColor="White"
+                        FontSize="13.5"
+                        FontAttributes="Bold"
+                        CornerRadius="12"
+                        HeightRequest="46"
                         Clicked="OnVoirToutesOffresClicked" />
 
-                <!-- Section Retours Alumni -->
-                <Label Text="Retours d'expérience Alumni" FontSize="18" FontAttributes="Bold"
-                       TextColor="{StaticResource TextPrimary}" Margin="0,6,0,0" />
+                <!-- Retours Alumni -->
+                <Label Text="Retours d'expérience Alumni"
+                       FontSize="18"
+                       FontAttributes="Bold"
+                       TextColor="#0F172A"
+                       Margin="0,4,0,0" />
 
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding PostsAlumni}" Spacing="12">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="16" StrokeShape="RoundRectangle 16"
-                                    BackgroundColor="{StaticResource SecondaryLight}" Stroke="#C7D2FE">
+                            <Border Padding="16"
+                                    StrokeShape="RoundRectangle 16"
+                                    BackgroundColor="White"
+                                    Stroke="#C7D2FE"
+                                    StrokeThickness="1">
                                 <VerticalStackLayout Spacing="8">
-                                    <Label Text="{Binding AuteurNom}" FontAttributes="Bold" FontSize="14"
-                                           TextColor="{StaticResource Secondary}" />
-                                    <Label Text="{Binding Titre}" FontAttributes="Bold" FontSize="15"
-                                           TextColor="{StaticResource TextPrimary}" />
-                                    <Label Text="{Binding Contenu}" FontSize="14"
-                                           TextColor="{StaticResource TextSecondary}" />
-                                    <HorizontalStackLayout HorizontalOptions="End" Margin="0,4,0,0">
+                                    <Label Text="{Binding AuteurNom}"
+                                           FontAttributes="Bold"
+                                           FontSize="12.5"
+                                           TextColor="#4F46E5" />
+                                    <Label Text="{Binding Titre}"
+                                           FontAttributes="Bold"
+                                           FontSize="15.5"
+                                           TextColor="#0F172A" />
+                                    <Label Text="{Binding Contenu}"
+                                           FontSize="13.5"
+                                           LineHeight="1.25"
+                                           TextColor="#475569" />
+                                    <HorizontalStackLayout HorizontalOptions="End" Margin="0,2,0,0">
                                         <Button Text="{Binding Likes, StringFormat='👍 Utile ({0})'}"
-                                                BackgroundColor="White" TextColor="{StaticResource Secondary}"
-                                                FontSize="12" FontAttributes="Bold" HeightRequest="36" Padding="12,0"
+                                                BackgroundColor="#EEF2FF"
+                                                TextColor="#3730A3"
+                                                FontSize="12"
+                                                FontAttributes="Bold"
+                                                HeightRequest="36"
+                                                Padding="12,0"
                                                 CornerRadius="8"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.LikeAlumniCommand}"
                                                 CommandParameter="{Binding .}" />

@@ -18,4 +18,5 @@ public class OffreStage
     public string BadgesCsv { get; set; } = string.Empty;
     public DateTime DatePublication { get; set; } = DateTime.UtcNow;
     public int NombreVues { get; set; }
+    public DateTime? DateDebut { get; set; }
 }

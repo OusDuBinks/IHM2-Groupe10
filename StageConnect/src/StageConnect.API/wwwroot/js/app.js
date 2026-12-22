@@ -1,17 +1,8 @@
 let _unreadChatCount = 0;
 
 function updateChatUnreadBadge() {
-    const navChat = document.getElementById("nav-chat");
-    if (!navChat) return;
-
-    let badge = document.getElementById("badge-unread-chat");
-    if (!badge) {
-        badge = document.createElement("span");
-        badge.id = "badge-unread-chat";
-        badge.style.cssText = "margin-left:auto;background:var(--danger,#dc2626);color:#fff;border-radius:999px;font-size:0.72rem;font-weight:700;padding:2px 7px;min-width:20px;align-items:center;justify-content:center;display:none;";
-        navChat.appendChild(badge);
-    }
-
+    const badge = document.getElementById("badge-unread-chat");
+    if (!badge) return;
     badge.innerText = _unreadChatCount > 99 ? "99+" : String(_unreadChatCount);
     badge.style.display = _unreadChatCount > 0 ? "inline-flex" : "none";
 }
@@ -21,19 +12,33 @@ function resetChatUnreadBadge() {
     updateChatUnreadBadge();
 }
 
+async function loadUnreadCount() {
+    if (!AppState.currentUser) return;
+    try {
+        const res = await apiFetch("/api/messages/unread-count");
+        if (!res.ok) return;
+        const data = await res.json();
+        _unreadChatCount = Number(data.total || 0);
+        updateChatUnreadBadge();
+    } catch {
+        // Ignore temporairement
+    }
+}
+
 async function loadAllData() {
-    if (!AppState.currentUser?.email) return;
+    if (!AppState.currentUser) return;
 
     try {
-        const emailQuery = encodeURIComponent(AppState.currentUser.email);
         const [resOffres, resCands, resThreads] = await Promise.all([
-            apiFetch(`/api/stages?recruteurEmail=${emailQuery}`),
-            apiFetch(`/api/candidatures?recruteurEmail=${emailQuery}`),
-            apiFetch(`/api/messages/threads?recruteurEmail=${emailQuery}`).catch(() => null)
+            apiFetch("/api/stages?inclureInactives=true"),
+            apiFetch("/api/candidatures"),
+            apiFetch("/api/messages/threads").catch(() => null)
         ]);
 
         if (!resOffres.ok || !resCands.ok) {
-            showToast("Impossible de synchroniser toutes les données avec le serveur.", true);
+            if (resOffres.status !== 401 && resCands.status !== 401) {
+                showToast("Impossible de synchroniser toutes les données avec le serveur.", true);
+            }
             return;
         }
 
@@ -41,7 +46,8 @@ async function loadAllData() {
         AppState.candidatures = await resCands.json();
         AppState.chatThreads = resThreads && resThreads.ok ? await resThreads.json() : null;
 
-        document.getElementById("kpi-offres").innerText = AppState.offres.length;
+        const nbActives = AppState.offres.filter(o => o.statut === "Active").length;
+        document.getElementById("kpi-offres").innerText = nbActives;
         document.getElementById("badge-nb-offres").innerText = AppState.offres.length;
         document.getElementById("badge-nb-cands").innerText = AppState.candidatures.length;
         document.getElementById("kpi-total").innerText = AppState.candidatures.length;
@@ -52,7 +58,7 @@ async function loadAllData() {
         if (select) {
             const currentVal = select.value;
             select.innerHTML = `<option value="">Toutes mes offres (${AppState.candidatures.length})</option>` +
-                AppState.offres.map(o => `<option value="${o.id}">${escapeHtml(o.titre)}</option>`).join("");
+                AppState.offres.map(o => `<option value="${o.id}">${escapeHtml(o.titre)}${o.statut !== "Active" ? ` (${escapeHtml(o.statut)})` : ""}</option>`).join("");
             if (currentVal && AppState.offres.some(o => String(o.id) === String(currentVal))) {
                 select.value = currentVal;
             }
@@ -61,6 +67,7 @@ async function loadAllData() {
         if (typeof syncChatOfferFilter === "function") syncChatOfferFilter();
         renderOffres();
         renderKanban();
+        await loadUnreadCount();
 
         if (document.getElementById("tab-chat").style.display !== "none") {
             renderChatContacts();
@@ -80,7 +87,7 @@ function switchTab(tab) {
         document.getElementById("nav-" + t).classList.toggle("active", t === tab));
 
     const titles = {
-        offres: ["Mes Offres de Stage", "Gérez vos offres actives et suivez les candidatures reçues"],
+        offres: ["Mes Offres de Stage", "Gérez vos offres actives, brouillons et clôturées"],
         kanban: ["Suivi des offres", "Examinez les candidatures et faites évoluer leur statut dans le pipeline"],
         chat: ["Messagerie", "Échangez avec les candidats et planifiez vos entretiens"]
     };
@@ -88,7 +95,6 @@ function switchTab(tab) {
     document.getElementById("page-subtitle").innerText = titles[tab][1];
 
     if (tab === "chat") {
-        resetChatUnreadBadge();
         renderChatContacts();
         loadMessages();
         if (typeof refreshChatThreads === "function") refreshChatThreads();
@@ -102,18 +108,18 @@ document.addEventListener("click", e => {
     }
 });
 
-const conn = new signalR.HubConnectionBuilder().withUrl("/chathub").withAutomaticReconnect().build();
+const conn = new signalR.HubConnectionBuilder()
+    .withUrl("/chathub")
+    .withAutomaticReconnect()
+    .build();
 
-conn.on("RecevoirMessage", msg => {
+conn.on("RecevoirMessage", async msg => {
     if (!AppState.currentUser) return;
 
     const myName = (AppState.currentUser.nomComplet || "").trim().toLowerCase();
     const exp = (msg.expediteur || "").trim().toLowerCase();
     const dest = (msg.destinataire || "").trim().toLowerCase();
     const fromMe = myName && exp === myName;
-    const isMyOffer = AppState.offres.some(o => String(o.id) === String(msg.offreStageId));
-
-    if (!isMyOffer && dest !== myName) return;
 
     const chatVisible = document.getElementById("tab-chat").style.display !== "none";
     const active = AppState.activeChatThread;
@@ -123,13 +129,15 @@ conn.on("RecevoirMessage", msg => {
         (exp === candActive || dest === candActive);
 
     if (chatVisible && sameThread) {
-        loadMessages();
+        await loadMessages();
+        if (!fromMe && typeof refreshChatThreads === "function") {
+            await refreshChatThreads();
+        }
     } else if (!fromMe) {
-        _unreadChatCount++;
-        updateChatUnreadBadge();
         showToast(`Nouveau message de ${msg.expediteur || "un candidat"}`);
-        if (chatVisible && typeof refreshChatThreads === "function") {
-            refreshChatThreads();
+        await loadUnreadCount();
+        if (typeof refreshChatThreads === "function") {
+            await refreshChatThreads();
         }
     }
 });
@@ -144,26 +152,35 @@ conn.on("MiseAJourEntretien", () => {
     }
 });
 
-conn.on("NouvelleCandidatureRecue", dto => {
-    if (AppState.offres.some(o => String(o.id) === String(dto.offreStageId))) {
-        showToast("Nouvelle candidature reçue !");
-        loadAllData();
-    }
+conn.on("NouvelleCandidatureRecue", () => {
+    if (!AppState.currentUser) return;
+    showToast("Nouvelle candidature reçue !");
+    loadAllData();
 });
 
 conn.on("StatutCandidatureChange", () => {
     if (AppState.currentUser) loadAllData();
 });
 
-conn.start().catch(() => {});
-
-if (typeof setDefaultDates === "function") setDefaultDates();
-
-const savedUser = localStorage.getItem("stageconnect_user");
-if (savedUser) {
-    try {
-        applyUserSession(JSON.parse(savedUser));
-    } catch {
-        localStorage.removeItem("stageconnect_user");
+async function startRealtimeConnection() {
+    if (conn.state === signalR.HubConnectionState.Disconnected) {
+        try {
+            await conn.start();
+        } catch {
+            // Reconnexion automatique / au rechargement
+        }
     }
 }
+
+async function stopRealtimeConnection() {
+    if (conn.state !== signalR.HubConnectionState.Disconnected) {
+        try {
+            await conn.stop();
+        } catch {
+            // Ignore
+        }
+    }
+}
+
+if (typeof setDefaultDates === "function") setDefaultDates();
+checkExistingSession();

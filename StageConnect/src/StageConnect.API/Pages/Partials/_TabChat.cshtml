@@ -1,12 +1,14 @@
-<section id="tab-chat" style="display:none;">
+<section id="tab-chat" style="display:none;" aria-label="Messagerie avec les candidats">
     <div class="chat-layout">
         <div class="chat-contacts">
-            <label for="chat-offre-filter" style="font-size:0.75rem;text-transform:uppercase;color:var(--muted);">Filtrer par offre</label>
-            <select id="chat-offre-filter" onchange="onChatOfferFilterChange()" style="margin-bottom:12px;font-size:0.85rem;padding:8px;">
+            <label for="chat-offre-filter" style="font-size:0.72rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block;">
+                Filtrer par offre
+            </label>
+            <select id="chat-offre-filter" onchange="onChatOfferFilterChange()" style="margin-bottom:14px;font-size:0.85rem;padding:8px 10px;">
                 <option value="">Toutes mes offres</option>
             </select>
 
-            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
+            <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
                 Conversations (<span id="chat-contacts-count">0</span>)
             </div>
             <div id="chat-contacts-list"></div>
@@ -14,34 +16,40 @@
 
         <div class="chat-main">
             <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;gap:12px;">
                     <div>
-                        <h3 id="chat-active-name" style="margin:0;">Sélectionnez un candidat</h3>
+                        <h3 id="chat-active-name" style="margin:0;font-size:1.05rem;">Sélectionnez un candidat</h3>
                         <small id="chat-active-offer" style="color:var(--primary);font-weight:600;"></small>
                     </div>
                     <span id="chat-status-badge" class="badge badge-read" style="display:none;">● Conversation active</span>
                 </div>
 
-                <div id="chat-messages" class="chat-box"></div>
+                <div id="chat-messages" class="chat-box">
+                    <div style="text-align:center;color:var(--muted);font-size:0.9rem;padding:40px 16px;">
+                        Choisissez une conversation à gauche pour consulter l'historique ou proposer un entretien visio.
+                    </div>
+                </div>
 
                 <div id="meeting-widget" class="meeting-widget">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                        <strong style="font-size:0.9rem;">📅 Proposer un créneau d'entretien</strong>
-                        <button type="button" onclick="toggleMeetingWidget(false)" aria-label="Fermer" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button>
+                        <strong style="font-size:0.92rem;">📅 Proposer un créneau d'entretien</strong>
+                        <button type="button" onclick="toggleMeetingWidget(false)" aria-label="Fermer le planificateur"
+                                style="background:none;border:none;cursor:pointer;font-size:1rem;color:var(--muted);">✕</button>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                         <div>
                             <label for="interview-date">Date de l'entretien</label>
-                            <input type="date" id="interview-date" style="margin-bottom:8px;" />
+                            <input type="date" id="interview-date" style="margin-bottom:4px;" oninput="updateInterviewDatePreview()" onchange="updateInterviewDatePreview()" />
                         </div>
                         <div>
                             <label for="interview-time">Heure</label>
-                            <input type="time" id="interview-time" value="14:00" style="margin-bottom:8px;" />
+                            <input type="time" id="interview-time" value="14:00" style="margin-bottom:4px;" oninput="updateInterviewDatePreview()" onchange="updateInterviewDatePreview()" />
                         </div>
                     </div>
-                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 12px;">
+                    <div id="interview-date-preview" style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;"></div>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0 12px;font-size:0.86rem;">
                         <input type="checkbox" id="interview-video" checked style="width:auto;margin:0;" />
-                        Entretien Vidéo (Lien généré automatiquement)
+                        Entretien visio (lien généré automatiquement)
                     </label>
                     <div style="display:flex;justify-content:flex-end;gap:8px;">
                         <button type="button" class="btn btn-ghost" onclick="toggleMeetingWidget(false)">Annuler</button>
@@ -50,11 +58,11 @@
                 </div>
             </div>
 
-            <div style="display:flex;gap:10px;align-items:center;">
-                <input type="text" id="chat-input" placeholder="Écrire un message..." style="margin:0;" disabled
+            <div style="display:flex;gap:10px;align-items:center;padding-top:10px;border-top:1px solid var(--border);">
+                <input type="text" id="chat-input" placeholder="Écrire un message au candidat..." style="margin:0;flex:1;" disabled
                        onkeydown="if(event.key==='Enter'){event.preventDefault();sendChatMessage();}" />
-                <button type="button" id="btn-open-meeting" class="btn btn-ghost" onclick="toggleMeetingWidget()" disabled>
-                    📅 Proposer un rendez-vous
+                <button type="button" id="btn-open-meeting" class="btn btn-ghost" onclick="toggleMeetingWidget()" disabled title="Proposer un créneau d'entretien">
+                    📅 Rendez-vous
                 </button>
                 <button type="button" id="btn-send-chat" class="btn btn-primary" onclick="sendChatMessage()" disabled>Envoyer</button>
             </div>

@@ -4,13 +4,16 @@
              x:Class="StageConnect.Mobile.Views.ProfilePage"
              x:Name="RootProfilePage"
              Title="Mon Profil"
-             BackgroundColor="#F8FAFC">
+             BackgroundColor="#F1F5F9">
 
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="16">
+        <VerticalStackLayout Padding="14,12,14,24" Spacing="14">
 
-            <!-- En-tête Identité & Complétion -->
-            <Border BackgroundColor="#4F46E5" StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="18">
+            <!-- En-tête Identité & Progression -->
+            <Border BackgroundColor="#4F46E5"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="18">
                 <VerticalStackLayout Spacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                         <Border WidthRequest="56" HeightRequest="56"
@@ -39,49 +42,99 @@
                     <VerticalStackLayout Spacing="4">
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="Complétion du profil" TextColor="#E0E7FF" FontSize="12" />
-                            <Label Grid.Column="1" Text="{Binding TauxCompletion, StringFormat='{0}%'}"
-                                   TextColor="White" FontSize="12" FontAttributes="Bold" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding TauxCompletion, StringFormat='{0}%'}"
+                                   TextColor="White"
+                                   FontSize="12"
+                                   FontAttributes="Bold" />
                         </Grid>
-                        <ProgressBar Progress="{Binding ProgressionRatio}" ProgressColor="#10B981" BackgroundColor="#3730A3" />
+                        <ProgressBar Progress="{Binding ProgressionRatio}"
+                                     ProgressColor="#10B981"
+                                     BackgroundColor="#3730A3" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Formulaire d'édition des informations -->
-            <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 16" Padding="16">
+            <!-- Retours succès / erreur (masqués quand vides) -->
+            <Border BackgroundColor="#ECFDF5"
+                    Stroke="#A7F3D0"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12,8"
+                    IsVisible="True">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding MessageSucces}" Value="">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Label Text="{Binding MessageSucces}"
+                       TextColor="#047857"
+                       FontAttributes="Bold"
+                       FontSize="12.5"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
+            <Border BackgroundColor="#FEF2F2"
+                    Stroke="#FECACA"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12,8"
+                    IsVisible="True">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding StatusMessage}" Value="">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Label Text="{Binding StatusMessage}"
+                       TextColor="#B91C1C"
+                       FontAttributes="Bold"
+                       FontSize="12.5"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
+            <!-- Informations personnelles & formation -->
+            <Border BackgroundColor="White"
+                    Stroke="#E2E8F0"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="16">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Informations personnelles &amp; formation"
-                           FontSize="16"
+                           FontSize="15.5"
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Nom complet" FontSize="12" TextColor="#64748B" />
-                        <Entry Text="{Binding NomComplet}" TextColor="#0F172A" />
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="NOM COMPLET" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
+                        <Entry Text="{Binding NomComplet}" TextColor="#0F172A" FontSize="14.5" />
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Email universitaire" FontSize="12" TextColor="#64748B" />
-                        <Entry Text="{Binding EmailUniversitaire}" Keyboard="Email" TextColor="#0F172A" />
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="EMAIL UNIVERSITAIRE" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
+                        <Entry Text="{Binding EmailUniversitaire}" Keyboard="Email" TextColor="#0F172A" FontSize="14.5" />
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Diplôme préparé" FontSize="12" TextColor="#64748B" />
-                        <Entry Text="{Binding Diplome}" TextColor="#0F172A" />
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="DIPLÔME PRÉPARÉ" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
+                        <Entry Text="{Binding Diplome}" TextColor="#0F172A" FontSize="14.5" />
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Établissement" FontSize="12" TextColor="#64748B" />
-                        <Entry Text="{Binding Etablissement}" TextColor="#0F172A" />
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="ÉTABLISSEMENT" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
+                        <Entry Text="{Binding Etablissement}" TextColor="#0F172A" FontSize="14.5" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
             <!-- Compétences & Badges -->
-            <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 16" Padding="16">
+            <Border BackgroundColor="White"
+                    Stroke="#E2E8F0"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="16">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Compétences techniques"
-                           FontSize="16"
+                           FontSize="15.5"
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
@@ -95,8 +148,9 @@
                                         Padding="10,6"
                                         BackgroundColor="#EEF2FF"
                                         Stroke="#C7D2FE"
+                                        StrokeThickness="1"
                                         StrokeShape="RoundRectangle 10">
-                                    <HorizontalStackLayout Spacing="6">
+                                    <HorizontalStackLayout Spacing="8">
                                         <Label Text="{Binding .}"
                                                TextColor="#3730A3"
                                                FontSize="13"
@@ -121,25 +175,34 @@
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <Entry Grid.Column="0"
-                               Placeholder="Ajouter une compétence (ex: Python, Docker)"
+                               Placeholder="Ajouter (ex : Python, Docker)"
+                               PlaceholderColor="#94A3B8"
                                Text="{Binding NouveauBadge}"
-                               TextColor="#0F172A" />
+                               ReturnCommand="{Binding AjouterBadgeCommand}"
+                               TextColor="#0F172A"
+                               FontSize="14" />
                         <Button Grid.Column="1"
                                 Text="+ Ajouter"
                                 Command="{Binding AjouterBadgeCommand}"
                                 BackgroundColor="#EEF2FF"
                                 TextColor="#4F46E5"
+                                FontSize="13"
                                 FontAttributes="Bold"
-                                CornerRadius="10" />
+                                CornerRadius="10"
+                                HeightRequest="42" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
 
             <!-- Gestion du CV PDF -->
-            <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 16" Padding="16">
+            <Border BackgroundColor="White"
+                    Stroke="#E2E8F0"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="16">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Curriculum Vitae (PDF)"
-                           FontSize="16"
+                           FontSize="15.5"
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
@@ -147,46 +210,49 @@
                            FontSize="13"
                            TextColor="#475569" />
 
-                    <Button Text="Importer / Remplacer mon CV (PDF)"
-                            Clicked="OnImporterCvClicked"
-                            BackgroundColor="#0284C7"
-                            TextColor="White"
-                            FontAttributes="Bold"
-                            CornerRadius="10"
-                            HeightRequest="44" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Text="Importer / Remplacer"
+                                Clicked="OnImporterCvClicked"
+                                BackgroundColor="#4F46E5"
+                                TextColor="White"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                CornerRadius="10"
+                                HeightRequest="44" />
+                        <Button Grid.Column="1"
+                                Text="👁 Voir mon CV"
+                                Command="{Binding OuvrirCvCommand}"
+                                BackgroundColor="#EEF2FF"
+                                TextColor="#3730A3"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                CornerRadius="10"
+                                HeightRequest="44" />
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Bouton Enregistrer les modifications -->
+            <!-- Enregistrer -->
             <Button Text="Enregistrer les modifications"
                     Command="{Binding EnregistrerProfilCommand}"
-                    BackgroundColor="#10B981"
+                    BackgroundColor="#059669"
                     TextColor="White"
+                    FontSize="14.5"
                     FontAttributes="Bold"
                     CornerRadius="12"
                     HeightRequest="48" />
 
-            <Label Text="{Binding MessageSucces}"
-                   TextColor="#059669"
-                   FontAttributes="Bold"
-                   FontSize="13"
-                   HorizontalTextAlignment="Center" />
-
-            <Label Text="{Binding StatusMessage}"
-                   TextColor="#DC2626"
-                   FontAttributes="Bold"
-                   FontSize="13"
-                   HorizontalTextAlignment="Center" />
-
-            <!-- Bouton Déconnexion -->
+            <!-- Déconnexion -->
             <Button Text="Se déconnecter"
                     Clicked="OnDeconnexionClicked"
                     BackgroundColor="#FEE2E2"
-                    TextColor="#DC2626"
+                    TextColor="#B91C1C"
+                    FontSize="14"
                     FontAttributes="Bold"
                     CornerRadius="12"
-                    HeightRequest="48"
-                    Margin="0,8,0,20" />
+                    HeightRequest="46"
+                    Margin="0,4,0,8" />
 
         </VerticalStackLayout>
     </ScrollView>

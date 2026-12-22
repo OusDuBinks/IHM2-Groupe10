@@ -3,36 +3,92 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.OfferDetailPage"
              Title="Détail de l'offre"
-             BackgroundColor="{StaticResource PageBackground}">
+             BackgroundColor="#F1F5F9">
 
     <ScrollView>
-        <VerticalStackLayout Padding="18" Spacing="16">
-            <Border Padding="18" StrokeShape="RoundRectangle 16"
-                    BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}">
+        <VerticalStackLayout Padding="14,12,14,20" Spacing="14">
+
+            <!-- Fiche offre -->
+            <Border Padding="18"
+                    StrokeShape="RoundRectangle 16"
+                    BackgroundColor="White"
+                    Stroke="#E2E8F0"
+                    StrokeThickness="1">
                 <VerticalStackLayout Spacing="10">
-                    <Label x:Name="EntrepriseLabel" TextColor="{StaticResource Primary}" FontAttributes="Bold" FontSize="14" />
-                    <Label x:Name="TitreLabel" TextColor="{StaticResource TextPrimary}" FontAttributes="Bold" FontSize="22" />
-                    <Label x:Name="MetaLabel" TextColor="{StaticResource TextSecondary}" FontSize="14" />
-                    <BoxView HeightRequest="1" Color="{StaticResource BorderSubtle}" Margin="0,4" />
-                    <Label Text="Description des missions" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource TextPrimary}" />
-                    <Label x:Name="DescriptionLabel" TextColor="{StaticResource TextSecondary}" FontSize="14" LineHeight="1.35" />
+                    <Label x:Name="EntrepriseLabel"
+                           TextColor="#4F46E5"
+                           FontAttributes="Bold"
+                           FontSize="13" />
+                    <Label x:Name="TitreLabel"
+                           TextColor="#0F172A"
+                           FontAttributes="Bold"
+                           FontSize="21" />
+                    <Label x:Name="MetaLabel"
+                           TextColor="#475569"
+                           FontSize="13.5" />
+
+                    <BoxView HeightRequest="1" Color="#E2E8F0" Margin="0,4" />
+
+                    <Label Text="DESCRIPTION DES MISSIONS"
+                           FontSize="11"
+                           FontAttributes="Bold"
+                           CharacterSpacing="0.6"
+                           TextColor="#64748B" />
+                    <Label x:Name="DescriptionLabel"
+                           TextColor="#1E293B"
+                           FontSize="14.5"
+                           LineHeight="1.35" />
                 </VerticalStackLayout>
             </Border>
 
-            <Border Padding="18" StrokeShape="RoundRectangle 16"
-                    BackgroundColor="{StaticResource SurfaceWhite}" Stroke="{StaticResource BorderSubtle}">
+            <!-- Candidature 1-Clic -->
+            <Border Padding="18"
+                    StrokeShape="RoundRectangle 16"
+                    BackgroundColor="White"
+                    Stroke="#C7D2FE"
+                    StrokeThickness="1">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Candidature 1-Clic" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource TextPrimary}" />
-                    <Label Text="Votre CV PDF et vos compétences seront transmis instantanément au responsable RH."
-                           FontSize="13" TextColor="{StaticResource TextSecondary}" />
-                    <Editor x:Name="MessageEditor" Placeholder="Ajouter un message personnalisé (optionnel)..."
-                            HeightRequest="90" TextColor="{StaticResource TextPrimary}" />
-                    <Button x:Name="PostulerButton" Text="⚡ Envoyer ma candidature 1-Clic" HeightRequest="48" CornerRadius="12"
-                            BackgroundColor="{StaticResource Primary}" TextColor="White"
-                            FontAttributes="Bold" Clicked="OnPostulerClicked" />
-                    <Label x:Name="StatusLabel" IsVisible="False" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Success}" />
+                    <Label Text="Candidature 1-Clic"
+                           FontAttributes="Bold"
+                           FontSize="16"
+                           TextColor="#0F172A" />
+                    <Label Text="Votre CV PDF et vos compétences techniques seront transmis instantanément au responsable RH."
+                           FontSize="13"
+                           TextColor="#475569" />
+
+                    <Border BackgroundColor="#F8FAFC"
+                            Stroke="#CBD5E1"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="8,4">
+                        <Editor x:Name="MessageEditor"
+                                Placeholder="Ajouter un message personnalisé (optionnel)..."
+                                PlaceholderColor="#94A3B8"
+                                HeightRequest="96"
+                                TextColor="#0F172A"
+                                BackgroundColor="Transparent"
+                                FontSize="14" />
+                    </Border>
+
+                    <Button x:Name="PostulerButton"
+                            Text="⚡ Envoyer ma candidature 1-Clic"
+                            HeightRequest="48"
+                            CornerRadius="12"
+                            BackgroundColor="#4F46E5"
+                            TextColor="White"
+                            FontSize="14.5"
+                            FontAttributes="Bold"
+                            Clicked="OnPostulerClicked" />
+
+                    <Label x:Name="StatusLabel"
+                           IsVisible="False"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="#059669"
+                           HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
+
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

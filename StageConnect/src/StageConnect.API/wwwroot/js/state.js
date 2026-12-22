@@ -18,15 +18,23 @@ const AppState = {
     visibleThreads: []
 };
 
-function apiFetch(url, options = {}) {
+async function apiFetch(url, options = {}) {
     const headers = { ...(options.headers || {}) };
-    if (AppState.currentUser?.email) {
-        headers["X-Recruteur-Email"] = AppState.currentUser.email;
-    }
     if (options.body && !headers["Content-Type"]) {
         headers["Content-Type"] = "application/json";
     }
-    return fetch(url, { ...options, headers });
+
+    const res = await fetch(url, {
+        ...options,
+        headers,
+        credentials: "same-origin"
+    });
+
+    if (res.status === 401 && !url.startsWith("/api/auth/") && AppState.currentUser) {
+        if (typeof forceSessionExpired === "function") forceSessionExpired();
+    }
+
+    return res;
 }
 
 function escapeHtml(value) {
@@ -76,6 +84,20 @@ function formatTime(isoString) {
     });
 }
 
+function formatDateInputValue(value) {
+    if (!value) return "";
+    const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value).trim());
+    if (match) return match[1];
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function getTodayDateInputValue() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function formatDateFR(value) {
     if (!value) return "";
     const str = String(value).trim();
@@ -83,16 +105,13 @@ function formatDateFR(value) {
     if (frMatch) {
         return `${frMatch[1].padStart(2, "0")}/${frMatch[2].padStart(2, "0")}/${frMatch[3]}`;
     }
-    const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
-    if (isoDateOnly) {
+    const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+    if (isoDateOnly && !str.includes("T")) {
         return `${isoDateOnly[3]}/${isoDateOnly[2]}/${isoDateOnly[1]}`;
     }
     const d = new Date(str);
     if (Number.isNaN(d.getTime())) return str;
-    const dd = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const yyyy = d.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
 function formatDateTimeFR(isoString) {
@@ -108,6 +127,7 @@ function formatDateTimeFR(isoString) {
 }
 
 function setDefaultDates() {
+    const todayStr = getTodayDateInputValue();
     const tomorrow = new Date(Date.now() + 86400000);
     const yyyy = tomorrow.getFullYear();
     const mm = String(tomorrow.getMonth() + 1).padStart(2, "0");
@@ -115,9 +135,8 @@ function setDefaultDates() {
 
     const interviewDate = document.getElementById("interview-date");
     if (interviewDate) {
-        interviewDate.value = interviewDate.type === "date"
-            ? `${yyyy}-${mm}-${dd}`
-            : `${dd}/${mm}/${yyyy}`;
+        interviewDate.min = todayStr;
+        interviewDate.value = `${yyyy}-${mm}-${dd}`;
     }
 
     const interviewTime = document.getElementById("interview-time");
@@ -127,10 +146,11 @@ function setDefaultDates() {
 
     const offreDate = document.getElementById("offre-date-debut");
     if (offreDate) {
-        offreDate.value = offreDate.type === "date"
-            ? `${yyyy}-${mm}-${dd}`
-            : `${dd}/${mm}/${yyyy}`;
+        offreDate.min = todayStr;
+        offreDate.value = `${yyyy}-${mm}-${dd}`;
     }
+
+    if (typeof updateInterviewDatePreview === "function") updateInterviewDatePreview();
 }
 
 async function loadReferentielCompetences() {
@@ -142,6 +162,6 @@ async function loadReferentielCompetences() {
             AVAILABLE_BADGES = list;
         }
     } catch {
-        // Conserve la liste locale par défaut si l'endpoint n'est pas joignable
+        // Conserve la liste locale par défaut
     }
 }

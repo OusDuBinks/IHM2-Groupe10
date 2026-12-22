@@ -1,21 +1,25 @@
 <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
-<div id="side-drawer" class="side-drawer">
-    <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+<div id="side-drawer" class="side-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-nom">
+    <div style="padding:18px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:#fff;">
         <div>
-            <h3 id="drawer-nom" style="margin:0;font-size:1.25rem;">Candidat</h3>
+            <h3 id="drawer-nom" style="margin:0;font-size:1.2rem;font-weight:800;">Candidat</h3>
             <small id="drawer-offre" style="color:var(--primary);font-weight:600;"></small>
         </div>
         <button type="button" onclick="closeDrawer()" class="btn btn-ghost" style="padding:6px 12px;" aria-label="Fermer le panneau">✕</button>
     </div>
+
     <div class="drawer-body">
         <div>
-            <label>Candidat</label>
-            <p id="drawer-summary" style="margin:0 0 14px;"></p>
-            <label>Badges de compétences</label>
-            <div id="drawer-badges" style="margin-bottom:16px;"></div>
-            <label>Message d'accompagnement</label>
-            <div id="drawer-msg" style="background:var(--bg);padding:12px;border-radius:10px;color:var(--slate);font-style:italic;font-size:0.9rem;white-space:pre-line;"></div>
+            <label style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Synthèse candidat</label>
+            <p id="drawer-summary" style="margin:4px 0 14px;"></p>
+
+            <label style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Badges de compétences</label>
+            <div id="drawer-badges" style="margin:4px 0 16px;"></div>
+
+            <label style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Message d'accompagnement</label>
+            <div id="drawer-msg" style="background:var(--bg);padding:12px 14px;border-radius:10px;border:1px solid var(--border);color:var(--slate);font-style:italic;font-size:0.9rem;white-space:pre-line;margin-top:4px;"></div>
         </div>
+
         <div class="pdf-viewer cv-viewer-shell">
             <div class="cv-viewer-toolbar">
                 <div class="cv-viewer-meta">
@@ -45,17 +49,23 @@
             <div id="cv-footer-note" class="cv-footer-note">Consultation directe dans le navigateur — aucun téléchargement local requis</div>
         </div>
     </div>
-    <div style="padding:18px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--bg);">
-        <button type="button" class="btn btn-danger" onclick="moveCandidate('Refusées')">Refuser</button>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost" onclick="moveCandidate('En revue')">En revue</button>
-            <button type="button" class="btn btn-primary" onclick="moveCandidate('Entretien')">Déplacer vers : Entretien</button>
-            <button type="button" id="btn-drawer-accept" class="btn" style="background:var(--success);color:white;" onclick="moveCandidate('Acceptées')">Accepter</button>
+
+    <div style="padding:14px 24px;border-top:1px solid var(--border);background:var(--bg);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-danger" onclick="moveCandidate('Refusées')">Refuser</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost" onclick="moveCandidate('En revue')">En revue</button>
+                <button type="button" class="btn btn-primary" onclick="moveCandidate('Entretien')">Entretien</button>
+                <button type="button" id="btn-drawer-accept" class="btn" style="background:var(--success);color:white;" onclick="moveCandidate('Acceptées')">Accepter</button>
+            </div>
+        </div>
+        <div style="font-size:0.76rem;color:var(--muted);">
+            ℹ️ Le passage en <strong>Refusées</strong> envoie automatiquement un message à l'étudiant et clôture son chat en lecture seule.
         </div>
     </div>
 </div>
 
-<div id="stepper-modal" class="modal">
+<div id="stepper-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="step-heading">
     <div class="modal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
             <h3 id="step-heading" style="margin:0;">Étape 1 — Informations générales</h3>
@@ -78,25 +88,23 @@
             </select>
             <label for="offre-lieu">Lieu</label>
             <input id="offre-lieu" placeholder="Ex : Grenoble (38)" />
-            <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
                 <button type="button" class="btn btn-ghost" onclick="closeStepper()">Annuler</button>
-                <button type="button" class="btn btn-primary" onclick="goStep(2)">Suivant</button>
+                <button type="button" class="btn btn-primary" onclick="goStep(2)">Suivant →</button>
             </div>
         </div>
 
         <div id="step-2" style="display:none;">
-            <label for="offre-wysiwyg">Missions (Éditeur de texte riche)</label>
-            <div class="wysiwyg-toolbar">
-                <button type="button" class="wysiwyg-btn" onclick="execFormat('bold')"><b>G</b></button>
-                <button type="button" class="wysiwyg-btn" onclick="execFormat('italic')"><i>I</i></button>
-                <button type="button" class="wysiwyg-btn" onclick="execFormat('insertUnorderedList')">• Liste</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <label for="offre-description" style="margin:0;">Missions &amp; profil recherché</label>
+                <button type="button" class="wysiwyg-btn" onclick="insertBulletPoint()">• Ajouter une puce</button>
             </div>
-            <div id="offre-wysiwyg" class="wysiwyg-editor" contenteditable="true"></div>
+            <textarea id="offre-description" rows="6" style="width:100%;resize:vertical;font-family:inherit;line-height:1.45;" placeholder="Décrivez les missions principales, l'équipe et le contexte..."></textarea>
 
             <label for="badge-autocomplete-input">Badges de compétences requises (auto-complétion)</label>
             <div class="selected-badges" id="selected-badges-container"></div>
             <div class="autocomplete-wrap">
-                <input id="badge-autocomplete-input" placeholder="Tapez une compétence (ex: C#, MVVM, .NET MAUI)..."
+                <input id="badge-autocomplete-input" placeholder="Tapez une compétence (ex : C#, MVVM, .NET MAUI)..."
                        oninput="filterBadgeSuggestions()" onfocus="filterBadgeSuggestions()"
                        onkeydown="handleBadgeKeydown(event)" autocomplete="off" />
                 <div id="badge-suggestions" class="autocomplete-suggestions"></div>
@@ -106,29 +114,29 @@
             <input type="number" id="offre-duree" value="6" min="1" max="12" />
 
             <div style="display:flex;justify-content:space-between;">
-                <button type="button" class="btn btn-ghost" onclick="goStep(1)">Précédent</button>
-                <button type="button" class="btn btn-primary" onclick="goStep(3)">Suivant</button>
+                <button type="button" class="btn btn-ghost" onclick="goStep(1)">← Précédent</button>
+                <button type="button" class="btn btn-primary" onclick="goStep(3)">Suivant →</button>
             </div>
         </div>
 
         <div id="step-3" style="display:none;">
             <label for="offre-gratification">Gratification mensuelle (€)</label>
             <input type="number" id="offre-gratification" value="1200" min="0" step="50" />
-            <label for="offre-date-debut">Date de début (affichée dans l'aperçu)</label>
+            <label for="offre-date-debut">Date de début</label>
             <input type="date" id="offre-date-debut" />
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0 20px;">
                 <input type="checkbox" id="offre-teletravail" checked style="width:auto;margin:0;" />
                 Télétravail partiel autorisé
             </label>
             <div style="display:flex;justify-content:space-between;">
-                <button type="button" class="btn btn-ghost" onclick="goStep(2)">Précédent</button>
+                <button type="button" class="btn btn-ghost" onclick="goStep(2)">← Précédent</button>
                 <button type="button" class="btn btn-primary" onclick="openMobilePreview()">Prévisualiser &amp; Publier</button>
             </div>
         </div>
     </div>
 </div>
 
-<div id="preview-modal" class="modal">
+<div id="preview-modal" class="modal" role="dialog" aria-modal="true">
     <div class="modal-card" style="text-align:center;">
         <h3 style="margin:0 0 6px;">Aperçu étudiant sur mobile</h3>
         <p style="margin:0;color:var(--muted);font-size:0.88rem;">Vérifiez le rendu de l'offre avant publication</p>
@@ -148,14 +156,17 @@
             </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;gap:12px;">
-            <button type="button" class="btn btn-ghost" onclick="closePreview()">Retour à l'édition</button>
-            <button type="button" class="btn btn-primary" style="background:var(--success);" onclick="confirmPublishOffre()">Confirmer la publication</button>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-ghost" onclick="closePreview()">← Retour</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-ghost" onclick="confirmPublishOffre('Brouillon')">Enregistrer en brouillon</button>
+                <button type="button" class="btn btn-primary" style="background:var(--success);" onclick="confirmPublishOffre('Active')">Publier l'offre</button>
+            </div>
         </div>
     </div>
 </div>
 
-<div id="delete-offre-modal" class="modal">
+<div id="delete-offre-modal" class="modal" role="dialog" aria-modal="true">
     <div class="modal-card" style="width:460px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
             <div style="width:42px;height:42px;border-radius:12px;background:#fee2e2;color:var(--danger);display:grid;place-items:center;font-size:1.3rem;">⚠️</div>

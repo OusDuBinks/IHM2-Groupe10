@@ -3,15 +3,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StageConnect.Mobile.Views.LoginPage"
              Title="Connexion"
-             BackgroundColor="#F8FAFC">
+             BackgroundColor="#F1F5F9">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="18" VerticalOptions="Center">
+        <VerticalStackLayout Padding="22" Spacing="18" VerticalOptions="Center">
 
-            <!-- Logo & Titre -->
-            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" Margin="0,12,0,4">
+            <!-- Logo & Identité -->
+            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" Margin="0,8,0,2">
                 <Border WidthRequest="68" HeightRequest="68"
-                        BackgroundColor="#0284C7"
+                        BackgroundColor="#4F46E5"
                         StrokeThickness="0"
                         StrokeShape="RoundRectangle 18"
                         HorizontalOptions="Center">
@@ -24,7 +24,7 @@
                 </Border>
 
                 <Label Text="StageConnect"
-                       FontSize="28"
+                       FontSize="27"
                        FontAttributes="Bold"
                        TextColor="#0F172A"
                        HorizontalOptions="Center" />
@@ -37,7 +37,8 @@
 
             <!-- Carte Formulaire -->
             <Border BackgroundColor="White"
-                    Stroke="#E2E8F0"
+                    Stroke="#CBD5E1"
+                    StrokeThickness="1"
                     StrokeShape="RoundRectangle 18"
                     Padding="20">
                 <VerticalStackLayout Spacing="14">
@@ -48,55 +49,68 @@
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
-                    <!-- Champs supplémentaires uniquement pour l'inscription -->
+                    <!-- Champs supplémentaires en mode Inscription -->
                     <VerticalStackLayout x:Name="RegisterFieldsLayout" IsVisible="False" Spacing="12">
                         <VerticalStackLayout Spacing="4">
-                            <Label Text="Nom complet" FontSize="13" TextColor="#475569" />
+                            <Label Text="NOM COMPLET" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
                             <Entry x:Name="FullNameEntry"
-                                   Placeholder="Ex: Camille Laurent"
-                                   TextColor="#0F172A" />
+                                   Placeholder="Ex : Camille Laurent"
+                                   PlaceholderColor="#94A3B8"
+                                   TextColor="#0F172A"
+                                   FontSize="14.5" />
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Spacing="4">
-                            <Label Text="Diplôme" FontSize="13" TextColor="#475569" />
+                            <Label Text="DIPLÔME" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
                             <Entry x:Name="DiplomeEntry"
                                    Text="Master 1 Informatique"
-                                   TextColor="#0F172A" />
+                                   TextColor="#0F172A"
+                                   FontSize="14.5" />
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Spacing="4">
-                            <Label Text="Établissement" FontSize="13" TextColor="#475569" />
+                            <Label Text="ÉTABLISSEMENT" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
                             <Entry x:Name="EtablissementEntry"
                                    Text="UGA"
-                                   TextColor="#0F172A" />
+                                   TextColor="#0F172A"
+                                   FontSize="14.5" />
                         </VerticalStackLayout>
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Email universitaire" FontSize="13" TextColor="#475569" />
+                        <Label Text="EMAIL UNIVERSITAIRE" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
                         <Entry x:Name="EmailEntry"
                                Text="thomas.dubois@etu.univ-grenoble-alpes.fr"
                                Keyboard="Email"
-                               TextColor="#0F172A" />
+                               TextColor="#0F172A"
+                               FontSize="14.5" />
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Mot de passe" FontSize="13" TextColor="#475569" />
+                        <Label Text="MOT DE PASSE" FontSize="10.5" FontAttributes="Bold" TextColor="#64748B" />
                         <Entry x:Name="PasswordEntry"
                                Placeholder="••••••••"
+                               PlaceholderColor="#94A3B8"
                                IsPassword="True"
                                TextChanged="OnPasswordTextChanged"
-                               TextColor="#0F172A" />
+                               TextColor="#0F172A"
+                               FontSize="14.5" />
                     </VerticalStackLayout>
 
-                    <!-- Critères du mot de passe (visibles uniquement en inscription) -->
+                    <!-- Règles mot de passe (Feed-back immédiat en inscription) -->
                     <Border x:Name="PasswordRulesBorder"
                             IsVisible="False"
                             BackgroundColor="#F8FAFC"
                             Stroke="#E2E8F0"
+                            StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
-                            Padding="10">
+                            Padding="12,10">
                         <VerticalStackLayout Spacing="4">
+                            <Label Text="EXIGENCES DE SÉCURITÉ"
+                                   FontSize="10"
+                                   FontAttributes="Bold"
+                                   TextColor="#64748B"
+                                   Margin="0,0,0,2" />
                             <Label x:Name="RuleLenLabel" Text="○ 8 caractères minimum" FontSize="12" TextColor="#64748B" />
                             <Label x:Name="RuleUpperLabel" Text="○ 1 majuscule (A-Z)" FontSize="12" TextColor="#64748B" />
                             <Label x:Name="RuleLowerLabel" Text="○ 1 minuscule (a-z)" FontSize="12" TextColor="#64748B" />
@@ -108,24 +122,26 @@
                     <Button x:Name="SubmitButton"
                             Text="Se connecter →"
                             Clicked="OnSubmitClicked"
-                            BackgroundColor="#0284C7"
+                            BackgroundColor="#4F46E5"
                             TextColor="White"
+                            FontSize="15"
                             FontAttributes="Bold"
                             CornerRadius="12"
                             HeightRequest="48"
-                            Margin="0,6,0,0" />
+                            Margin="0,4,0,0" />
 
                     <Label x:Name="ErrorLabel"
                            IsVisible="False"
-                           TextColor="#DC2626"
-                           FontSize="13"
+                           TextColor="#B91C1C"
+                           FontSize="12.5"
+                           FontAttributes="Bold"
                            HorizontalTextAlignment="Center" />
 
                     <Button x:Name="ToggleModeButton"
                             Text="Pas encore de compte ? Créer un compte"
                             Clicked="OnToggleModeClicked"
                             BackgroundColor="Transparent"
-                            TextColor="#0284C7"
+                            TextColor="#4F46E5"
                             FontAttributes="Bold"
                             FontSize="13" />
 

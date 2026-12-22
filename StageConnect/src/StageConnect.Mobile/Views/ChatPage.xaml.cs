@@ -18,6 +18,15 @@ public partial class ChatPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _vm = vm;
+
+        _vm.DemanderMotifRefus = () => MainThread.InvokeOnMainThreadAsync(() =>
+            DisplayPromptAsync(
+                "Proposer un autre créneau",
+                "Indiquez vos disponibilités ou un court motif pour le recruteur (optionnel) :",
+                accept: "Envoyer",
+                cancel: "Annuler",
+                placeholder: "Ex. : Indisponible mardi, libre jeudi après-midi",
+                maxLength: 300));
     }
 
     protected override async void OnAppearing()

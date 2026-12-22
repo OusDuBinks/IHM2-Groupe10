@@ -17,4 +17,5 @@ public class RecruiterThreadDto
     public bool HasCandidature { get; set; }
     public string DernierMessage { get; set; } = string.Empty;
     public DateTime? DernierHorodatage { get; set; }
+    public int NbNonLus { get; set; }
 }

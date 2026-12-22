@@ -92,6 +92,7 @@ public class ProfileViewModel : BaseViewModel
     public ICommand AjouterBadgeCommand { get; }
     public ICommand SupprimerBadgeCommand { get; }
     public ICommand EnregistrerProfilCommand { get; }
+    public ICommand OuvrirCvCommand { get; }
 
     public ProfileViewModel() : this(new ApiService())
     {
@@ -103,6 +104,7 @@ public class ProfileViewModel : BaseViewModel
         AjouterBadgeCommand = new Command(AjouterBadge);
         SupprimerBadgeCommand = new Command<string>(SupprimerBadge);
         EnregistrerProfilCommand = new Command(async () => await EnregistrerProfilAsync());
+        OuvrirCvCommand = new Command(async () => await OuvrirCvAsync());
         ChargerDepuisSession();
     }
 
@@ -117,7 +119,9 @@ public class ProfileViewModel : BaseViewModel
         EmailUniversitaire = user.Email;
         Diplome = user.Diplome;
         Etablissement = user.Etablissement;
-        CvPdfFileName = Preferences.Default.Get($"Cv_{user.EtudiantId}", user.CvPdfFileName);
+        CvPdfFileName = string.IsNullOrWhiteSpace(user.CvPdfFileName)
+            ? "Aucun CV importé"
+            : user.CvPdfFileName;
         TauxCompletion = user.TauxCompletion;
 
         Badges.Clear();
@@ -164,6 +168,13 @@ public class ProfileViewModel : BaseViewModel
 
             if (maj != null)
             {
+                NomComplet = maj.NomComplet;
+                EmailUniversitaire = maj.Email;
+                Diplome = maj.Diplome;
+                Etablissement = maj.Etablissement;
+                CvPdfFileName = string.IsNullOrWhiteSpace(maj.CvPdfFileName)
+                    ? "Aucun CV importé"
+                    : maj.CvPdfFileName;
                 TauxCompletion = maj.TauxCompletion;
                 MessageSucces = "✅ Profil enregistré avec succès !";
             }
@@ -175,6 +186,33 @@ public class ProfileViewModel : BaseViewModel
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    public async Task OuvrirCvAsync()
+    {
+        var user = ApiService.UtilisateurConnecte;
+        if (user == null) return;
+
+        if (string.IsNullOrWhiteSpace(CvPdfFileName) || CvPdfFileName == "Aucun CV importé")
+        {
+            StatusMessage = "Aucun CV PDF n'est encore enregistré sur ce profil.";
+            return;
+        }
+
+        StatusMessage = string.Empty;
+        try
+        {
+            var localPath = await _api.TelechargerCvPdfAsync(user.EtudiantId, CvPdfFileName);
+            await Launcher.Default.OpenAsync(new OpenFileRequest
+            {
+                Title = "Aperçu du CV",
+                File = new ReadOnlyFile(localPath)
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Impossible d'ouvrir le CV : {ex.Message}";
         }
     }
 }

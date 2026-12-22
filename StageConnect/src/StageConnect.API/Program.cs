@@ -1,5 +1,9 @@
-﻿using Microsoft.AspNetCore.SignalR;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using StageConnect.API.Auth;
 using StageConnect.API.Controllers;
 using StageConnect.API.Data;
 using StageConnect.API.Models;
@@ -13,6 +17,12 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AppDbContext>(opt => opt.UseSqlite("Data Source=stageconnect.db"));
 builder.Services.AddCors(opt => opt.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+
+builder.Services.AddSingleton<TokenService>();
+builder.Services
+    .AddAuthentication(TokenService.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, StageConnectAuthHandler>(TokenService.SchemeName, null);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -120,6 +130,7 @@ using (var scope = app.Services.CreateScope())
                 DureeMois = 6,
                 Gratification = 1250,
                 TeletravailAutorise = true,
+                Statut = "Active",
                 BadgesCsv = "C#,MVVM,.NET MAUI,ASP.NET Core"
             },
             new OffreStage
@@ -132,6 +143,7 @@ using (var scope = app.Services.CreateScope())
                 DureeMois = 6,
                 Gratification = 1300,
                 TeletravailAutorise = true,
+                Statut = "Active",
                 BadgesCsv = "C#,ASP.NET Core,Azure,Docker"
             },
             new OffreStage
@@ -144,6 +156,7 @@ using (var scope = app.Services.CreateScope())
                 DureeMois = 5,
                 Gratification = 1350,
                 TeletravailAutorise = false,
+                Statut = "Active",
                 BadgesCsv = "C#,SQL,WPF,Git"
             },
             new OffreStage
@@ -156,6 +169,7 @@ using (var scope = app.Services.CreateScope())
                 DureeMois = 4,
                 Gratification = 1150,
                 TeletravailAutorise = true,
+                Statut = "Active",
                 BadgesCsv = "Figma,UX/UI,HTML/CSS,Blazor"
             }
         );
@@ -189,27 +203,32 @@ using (var scope = app.Services.CreateScope())
             new Message
             {
                 OffreStageId = idSopra,
-                Expediteur = "Valérie Perrin (RH - Sopra Steria)",
+                Expediteur = "Valérie Perrin",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour Thomas, votre profil .NET MAUI a retenu notre attention. Êtes-vous disponible pour une visio ?",
+                EstLu = false,
                 EstInvitationEntretien = true,
-                DateEntretienProposee = DateTime.UtcNow.AddDays(1).Date.AddHours(14)
+                DateEntretienProposee = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(1).Date.AddHours(13), DateTimeKind.Utc),
+                LienVisio = "https://meet.stageconnect.fr/entretien-sopra01"
             },
             new Message
             {
                 OffreStageId = idCapgemini,
-                Expediteur = "Marc Lefèvre (Tech Lead - Capgemini)",
+                Expediteur = "Marc Lefèvre",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour Thomas, nous aimerions échanger avec vous au sujet du stage Cloud & API .NET.",
+                EstLu = false,
                 EstInvitationEntretien = true,
-                DateEntretienProposee = DateTime.UtcNow.AddDays(2).Date.AddHours(10)
+                DateEntretienProposee = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(2).Date.AddHours(9), DateTimeKind.Utc),
+                LienVisio = "https://meet.stageconnect.fr/entretien-cap01"
             },
             new Message
             {
                 OffreStageId = idSt,
-                Expediteur = "Claire Moreau (Talent - STMicroelectronics)",
+                Expediteur = "Claire Moreau",
                 Destinataire = "Thomas Dubois",
                 Contenu = "Bonjour, votre parcours à l'UGA correspond bien à nos besoins sur le site de Crolles.",
+                EstLu = false,
                 EstInvitationEntretien = false
             }
         );
@@ -217,14 +236,38 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
-app.UseCors();
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
 app.UseStaticFiles();
 app.UseRouting();
+app.UseCors();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 app.MapRazorPages();
 app.MapHub<ChatHub>("/chathub");
+
+static DateTime AsUtc(DateTime dt) =>
+    dt.Kind switch
+    {
+        DateTimeKind.Utc => dt,
+        DateTimeKind.Local => dt.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+    };
 
 static LoginResponseDto MapCandidatToDto(Candidat c) => new()
 {
@@ -237,77 +280,127 @@ static LoginResponseDto MapCandidatToDto(Candidat c) => new()
     Formation = $"{c.Diplome} — {c.Etablissement}",
     CvPdfFileName = c.CvPdfFileName,
     TauxCompletion = c.TauxCompletion,
-    BadgesTechniques = c.BadgesTechniquesCsv
+    BadgesTechniques = (c.BadgesTechniquesCsv ?? string.Empty)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .ToList()
 };
 
-// Conservé pour le ChatViewModel mobile
-app.MapGet("/api/chat/messages", async (string? utilisateur, AppDbContext db) =>
+// Conservé pour le ChatViewModel mobile — désormais protégé par authentification
+app.MapGet("/api/chat/messages", async (string? utilisateur, ClaimsPrincipal userPrincipal, AppDbContext db) =>
 {
     var query = db.Messages.AsQueryable();
 
-    if (!string.IsNullOrWhiteSpace(utilisateur))
+    if (userPrincipal.IsEtudiant())
     {
-        var userLower = utilisateur.Trim().ToLower();
+        var myName = userPrincipal.GetFullName();
+        if (!string.IsNullOrWhiteSpace(utilisateur) &&
+            !utilisateur.Trim().Equals(myName, StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.Forbid();
+        }
+
+        var myNameLower = myName.ToLowerInvariant();
         query = query.Where(m =>
-            m.Expediteur.ToLower() == userLower ||
-            m.Destinataire.ToLower() == userLower);
+            m.Expediteur.ToLower() == myNameLower ||
+            m.Destinataire.ToLower() == myNameLower);
+    }
+    else if (userPrincipal.IsRecruteur())
+    {
+        var myEmail = userPrincipal.GetEmail();
+        var mesOffreIds = await db.OffresStages
+            .Where(o => o.RecruteurEmail.ToLower() == myEmail)
+            .Select(o => o.Id)
+            .ToListAsync();
+
+        query = query.Where(m => m.OffreStageId.HasValue && mesOffreIds.Contains(m.OffreStageId.Value));
+
+        if (!string.IsNullOrWhiteSpace(utilisateur))
+        {
+            var userLower = utilisateur.Trim().ToLowerInvariant();
+            query = query.Where(m =>
+                m.Expediteur.ToLower() == userLower ||
+                m.Destinataire.ToLower() == userLower);
+        }
+    }
+    else
+    {
+        return Results.Forbid();
     }
 
-    var list = await query
-        .OrderBy(m => m.Horodatage)
-        .Select(m => new MessageDto
-        {
-            Id = m.Id,
-            OffreStageId = m.OffreStageId,
-            Expediteur = m.Expediteur,
-            Destinataire = m.Destinataire,
-            Contenu = m.Contenu,
-            Horodatage = m.Horodatage,
-            EstInvitationEntretien = m.EstInvitationEntretien,
-            DateEntretienProposee = m.DateEntretienProposee,
-            StatutEntretien = m.StatutEntretien
-        })
-        .ToListAsync();
+    var msgs = await query.OrderBy(m => m.Horodatage).ToListAsync();
+    var list = msgs.Select(m => new MessageDto
+    {
+        Id = m.Id,
+        OffreStageId = m.OffreStageId,
+        Expediteur = m.Expediteur,
+        Destinataire = m.Destinataire,
+        Contenu = m.Contenu,
+        Horodatage = AsUtc(m.Horodatage),
+        EstLu = m.EstLu,
+        EstInvitationEntretien = m.EstInvitationEntretien,
+        DateEntretienProposee = m.DateEntretienProposee.HasValue ? AsUtc(m.DateEntretienProposee.Value) : null,
+        LienVisio = m.LienVisio,
+        StatutEntretien = m.StatutEntretien
+    }).ToList();
 
     return Results.Ok(list);
-});
+}).RequireAuthorization();
 
-app.MapPut("/api/profil/{id:int}/cv", async (int id, string fileName, AppDbContext db) =>
+app.MapPut("/api/profil/{id:int}/cv", async (int id, string fileName, ClaimsPrincipal userPrincipal, AppDbContext db) =>
 {
+    if (!userPrincipal.IsEtudiant() || userPrincipal.GetEtudiantId() != id)
+        return Results.Forbid();
+
+    if (string.IsNullOrWhiteSpace(fileName))
+        return Results.BadRequest(new { message = "Le nom de fichier est obligatoire." });
+
     var candidat = await db.Candidats.FindAsync(id);
     if (candidat is null) return Results.NotFound();
 
-    candidat.CvPdfFileName = fileName;
+    candidat.CvPdfFileName = Path.GetFileName(fileName.Trim());
     candidat.TauxCompletion = 100;
     await db.SaveChangesAsync();
 
     return Results.Ok(MapCandidatToDto(candidat));
-});
+}).RequireAuthorization();
 
-app.MapPut("/api/profil/{id:int}", async (int id, UpdateProfileRequestDto req, AppDbContext db) =>
+app.MapPut("/api/profil/{id:int}", async (
+    int id,
+    UpdateProfileRequestDto req,
+    ClaimsPrincipal userPrincipal,
+    HttpContext httpContext,
+    TokenService tokens,
+    AppDbContext db) =>
 {
+    if (!userPrincipal.IsEtudiant() || userPrincipal.GetEtudiantId() != id)
+        return Results.Forbid();
+
     var candidat = await db.Candidats.FindAsync(id);
     if (candidat is null)
         return Results.NotFound("Profil étudiant introuvable.");
 
     var nouveauNom = req.NomComplet?.Trim() ?? string.Empty;
-    var nouvelEmail = req.Email?.Trim().ToLower() ?? string.Empty;
+    var nouvelEmail = req.Email?.Trim().ToLowerInvariant() ?? string.Empty;
 
     if (string.IsNullOrWhiteSpace(nouveauNom) || string.IsNullOrWhiteSpace(nouvelEmail) || !nouvelEmail.Contains('@'))
         return Results.BadRequest("Le nom complet et une adresse e-mail valide sont obligatoires.");
 
-    var emailPris = await db.Candidats.AnyAsync(c =>
+    var emailPrisCandidat = await db.Candidats.AnyAsync(c =>
         c.Id != id && c.EmailUniversitaire.ToLower() == nouvelEmail);
-    if (emailPris)
+    if (emailPrisCandidat)
         return Results.Conflict("Cette adresse e-mail est déjà utilisée par un autre compte.");
 
-    // Synchronise aussi la table Utilisateurs pour la prochaine connexion
-    var ancienEmail = candidat.EmailUniversitaire.ToLower();
+    var ancienEmail = candidat.EmailUniversitaire.ToLowerInvariant();
+    var ancienNom = candidat.NomComplet.Trim();
     var user = await db.Utilisateurs.FirstOrDefaultAsync(u => u.Email.ToLower() == ancienEmail);
+
     if (user != null)
     {
+        var emailPrisUser = await db.Utilisateurs.AnyAsync(u =>
+            u.Id != user.Id && u.Email.ToLower() == nouvelEmail);
+        if (emailPrisUser)
+            return Results.Conflict("Cette adresse e-mail est déjà utilisée par un autre compte.");
+
         user.NomComplet = nouveauNom;
         user.Email = nouvelEmail;
     }
@@ -317,7 +410,7 @@ app.MapPut("/api/profil/{id:int}", async (int id, UpdateProfileRequestDto req, A
     candidat.Diplome = string.IsNullOrWhiteSpace(req.Diplome) ? candidat.Diplome : req.Diplome.Trim();
     candidat.Etablissement = string.IsNullOrWhiteSpace(req.Etablissement) ? candidat.Etablissement : req.Etablissement.Trim();
 
-    var badgesPropres = req.BadgesTechniques
+    var badgesPropres = (req.BadgesTechniques ?? new List<string>())
         .Where(b => !string.IsNullOrWhiteSpace(b))
         .Select(b => b.Trim())
         .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -331,10 +424,51 @@ app.MapPut("/api/profil/{id:int}", async (int id, UpdateProfileRequestDto req, A
     if (!string.IsNullOrWhiteSpace(candidat.CvPdfFileName) && candidat.CvPdfFileName != "Aucun CV importé") score += 20;
     candidat.TauxCompletion = score;
 
+    if (!string.IsNullOrWhiteSpace(ancienNom) && !ancienNom.Equals(nouveauNom, StringComparison.Ordinal))
+    {
+        var ancienNomLower = ancienNom.ToLowerInvariant();
+        var messagesLies = await db.Messages
+            .Where(m => m.Expediteur.ToLower() == ancienNomLower ||
+                        m.Destinataire.ToLower() == ancienNomLower)
+            .ToListAsync();
+
+        foreach (var msg in messagesLies)
+        {
+            if (msg.Expediteur.Equals(ancienNom, StringComparison.OrdinalIgnoreCase))
+                msg.Expediteur = nouveauNom;
+            if (msg.Destinataire.Equals(ancienNom, StringComparison.OrdinalIgnoreCase))
+                msg.Destinataire = nouveauNom;
+        }
+    }
+
     await db.SaveChangesAsync();
-    return Results.Ok(MapCandidatToDto(candidat));
-});
+    var dto = MapCandidatToDto(candidat);
+    // Rafraîchit le cookie de session (web) et le jeton Bearer (mobile)
+    if (user != null)
+    {
+        var refreshedToken = tokens.CreateToken(user, candidat);
+        TokenService.AppendAuthCookie(httpContext.Response, httpContext.Request, refreshedToken);
+        dto.Token = refreshedToken;
+    }
+
+    return Results.Ok(dto);
+}).RequireAuthorization();
 
 app.Run();
 
-public class ChatHub : Hub { }
+[Authorize]
+public class ChatHub : Hub
+{
+    public static string UserGroup(string email) =>
+        $"user:{email.Trim().ToLowerInvariant()}";
+
+    public override async Task OnConnectedAsync()
+    {
+        var email = Context.User?.GetEmail();
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(email));
+        }
+        await base.OnConnectedAsync();
+    }
+}

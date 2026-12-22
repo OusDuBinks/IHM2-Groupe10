@@ -6,65 +6,83 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StageConnect RH — Portail Recruteur</title>
-    <link rel="stylesheet" href="/css/recruiter.css?v=20261222" />
+    <link rel="stylesheet" href="/css/recruiter.css?v=20261222e" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 </head>
 <body>
     @await Html.PartialAsync("Partials/_AuthOverlay")
 
-    <aside>
+    <aside aria-label="Navigation principale">
         <div>
             <div class="brand">
-                <div class="brand-logo">SC</div>
+                <div class="brand-logo" aria-hidden="true">SC</div>
                 <div>
-                    <div style="font-weight:700;font-size:1.05rem;">StageConnect</div>
+                    <div style="font-weight:800;font-size:1.05rem;letter-spacing:-0.01em;">StageConnect</div>
                     <div style="font-size:0.75rem;color:#94a3b8;">Espace Recruteur</div>
                 </div>
             </div>
-            <div class="nav-group">
-                <button type="button" id="nav-offres" class="nav-btn active" onclick="switchTab('offres')">
+            <nav class="nav-group" aria-label="Sections du portail">
+                <button type="button" id="nav-offres" class="nav-btn active" aria-current="page" onclick="switchTab('offres')">
                     <span>💼 Mes Offres</span>
-                    <span class="nav-pill" id="badge-nb-offres">0</span>
+                    <span class="nav-pill" id="badge-nb-offres" title="Nombre d'offres">0</span>
                 </button>
                 <button type="button" id="nav-kanban" class="nav-btn" onclick="switchTab('kanban')">
                     <span>📋 Suivi des offres</span>
-                    <span class="nav-pill" id="badge-nb-cands">0</span>
+                    <span class="nav-pill" id="badge-nb-cands" title="Nombre de candidatures">0</span>
                 </button>
                 <button type="button" id="nav-chat" class="nav-btn" onclick="switchTab('chat')">
                     <span>💬 Messagerie</span>
-                    <span class="nav-pill" id="badge-unread-chat" style="display:none;background:var(--danger);color:#fff;">0</span>
+                    <span class="nav-pill" id="badge-unread-chat" style="display:none;background:var(--danger);color:#fff;" title="Messages non lus">0</span>
                 </button>
-            </div>
+            </nav>
         </div>
+
         <div class="user-card" style="justify-content:space-between;">
             <div style="display:flex;align-items:center;gap:10px;overflow:hidden;">
-                <div class="avatar" id="user-avatar">RH</div>
+                <div class="avatar" id="user-avatar" aria-hidden="true">RH</div>
                 <div style="overflow:hidden;">
                     <div id="user-name" style="font-size:0.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Non connecté</div>
                     <div id="user-company" style="font-size:0.75rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
                 </div>
             </div>
-            <button type="button" onclick="logout()" title="Se déconnecter" aria-label="Se déconnecter" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">⎋</button>
+            <button type="button" onclick="logout()" title="Se déconnecter" aria-label="Se déconnecter"
+                    style="background:#334155;border:1px solid #475569;color:#f8fafc;cursor:pointer;font-size:1.35rem;font-weight:700;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;transition:background 0.15s;"
+                    onmouseover="this.style.background='#b91c1c'"
+                    onmouseout="this.style.background='#334155'">
+                ⎋
+            </button>
         </div>
     </aside>
 
     <main>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-        <div class="topbar">
+        <header class="topbar">
             <div>
                 <h1 id="page-title">Mes Offres de Stage</h1>
-                <p id="page-subtitle">Gérez vos offres actives et suivez les candidatures reçues</p>
+                <p id="page-subtitle">Gérez vos offres actives, brouillons et clôturées</p>
             </div>
             <button type="button" class="btn btn-primary" onclick="openStepper()">+ Créer une offre</button>
-        </div>
+        </header>
 
-        <div class="kpi-grid">
-            <div class="kpi-card"><div class="kpi-label">Offres actives</div><div class="kpi-val" id="kpi-offres" style="color:var(--primary);">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Total Candidatures</div><div class="kpi-val" id="kpi-total">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Nouvelles à traiter</div><div class="kpi-val" id="kpi-new" style="color:var(--warning);">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Entretiens planifiés</div><div class="kpi-val" id="kpi-interview" style="color:var(--secondary);">0</div></div>
-        </div>
+        <section class="kpi-grid" aria-label="Indicateurs clés">
+            <div class="kpi-card">
+                <div class="kpi-label">Offres actives</div>
+                <div class="kpi-val" id="kpi-offres" style="color:var(--primary);">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total candidatures</div>
+                <div class="kpi-val" id="kpi-total">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Nouvelles à traiter</div>
+                <div class="kpi-val" id="kpi-new" style="color:var(--warning);">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Entretiens planifiés</div>
+                <div class="kpi-val" id="kpi-interview" style="color:var(--secondary);">0</div>
+            </div>
+        </section>
 
         @await Html.PartialAsync("Partials/_TabOffres")
         @await Html.PartialAsync("Partials/_TabKanban")
@@ -73,11 +91,11 @@
 
     @await Html.PartialAsync("Partials/_Modals")
 
-    <script src="/js/state.js?v=20261222"></script>
-    <script src="/js/auth.js?v=20261222"></script>
-    <script src="/js/offres.js?v=20261222"></script>
-    <script src="/js/kanban.js?v=20261222"></script>
-    <script src="/js/chat.js?v=20261222"></script>
-    <script src="/js/app.js?v=20261222"></script>
+    <script src="/js/state.js?v=20261222b"></script>
+    <script src="/js/auth.js?v=20261222b"></script>
+    <script src="/js/offres.js?v=20261222b"></script>
+    <script src="/js/kanban.js?v=20261222b"></script>
+    <script src="/js/chat.js?v=20261222b"></script>
+    <script src="/js/app.js?v=20261222b"></script>
 </body>
 </html>

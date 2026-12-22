@@ -92,9 +92,9 @@ function resetRecruiterWorkspace() {
 }
 
 function applyUserSession(user) {
+    localStorage.removeItem("stageconnect_user");
     resetRecruiterWorkspace();
     AppState.currentUser = user;
-    localStorage.setItem("stageconnect_user", JSON.stringify(user));
 
     const initials = (user.nomComplet || "RH").split(" ").map(p => p[0]).join("").substring(0, 2).toUpperCase();
     document.getElementById("user-avatar").innerText = initials || "RH";
@@ -104,7 +104,22 @@ function applyUserSession(user) {
     document.getElementById("auth-overlay").style.display = "none";
     switchTab("offres");
     if (typeof loadReferentielCompetences === "function") loadReferentielCompetences();
+    if (typeof startRealtimeConnection === "function") startRealtimeConnection();
     loadAllData();
+}
+
+async function checkExistingSession() {
+    localStorage.removeItem("stageconnect_user");
+    try {
+        const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const user = await res.json();
+        if (user && user.role === "Recruteur") {
+            applyUserSession(user);
+        }
+    } catch {
+        // API non joignable : laisse l'écran de connexion affiché
+    }
 }
 
 async function handleLogin(e) {
@@ -130,6 +145,7 @@ async function handleLogin(e) {
     try {
         const res = await fetch("/api/auth/login", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, motDePasse: password })
         });
@@ -137,6 +153,7 @@ async function handleLogin(e) {
         if (!res.ok) return showAuthError(data.message || `Erreur de connexion (${res.status}).`);
 
         if (data.role && data.role !== "Recruteur") {
+            await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
             return showAuthError("Ce portail est réservé aux comptes recruteurs.");
         }
 
@@ -175,6 +192,7 @@ async function handleRegister(e) {
     try {
         const res = await fetch("/api/auth/register", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 nomComplet: nom,
@@ -194,15 +212,26 @@ async function handleRegister(e) {
     }
 }
 
-async function demoQuickLogin() {
-    document.getElementById("login-email").value = "valerie.perrin@soprasteria.com";
-    document.getElementById("login-password").value = "Demo1234!";
-    const fakeEvent = { preventDefault: () => {} };
-    await handleLogin(fakeEvent);
+function demoQuickLogin() {
+    const form = document.getElementById("login-form");
+    if (form) form.requestSubmit();
 }
 
-function logout() {
-    localStorage.removeItem("stageconnect_user");
+function forceSessionExpired() {
+    AppState.currentUser = null;
+    if (typeof stopRealtimeConnection === "function") stopRealtimeConnection();
+    resetRecruiterWorkspace();
+    document.getElementById("auth-overlay").style.display = "flex";
+    showAuthError("Votre session a expiré. Veuillez vous reconnecter.");
+}
+
+async function logout() {
+    try {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    } catch {
+        // Ignore si l'API est arrêtée
+    }
+    if (typeof stopRealtimeConnection === "function") stopRealtimeConnection();
     AppState.currentUser = null;
     resetRecruiterWorkspace();
     document.getElementById("auth-overlay").style.display = "flex";

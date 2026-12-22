@@ -11,6 +11,7 @@ public class OffreStageDto
     public int DureeMois { get; set; } = 6;
     public decimal Gratification { get; set; }
     public bool TeletravailAutorise { get; set; }
+    public DateTime? DateDebut { get; set; }
     public string Statut { get; set; } = "Active";
     public List<string> BadgesCompetences { get; set; } = new();
     public DateTime DatePublication { get; set; } = DateTime.UtcNow;
@@ -56,6 +57,7 @@ public class MessageDto
     public string Destinataire { get; set; } = string.Empty;
     public string Contenu { get; set; } = string.Empty;
     public DateTime Horodatage { get; set; } = DateTime.UtcNow;
+    public bool EstLu { get; set; }
     public bool EstInvitationEntretien { get; set; }
     public DateTime? DateEntretienProposee { get; set; }
     public string? LienVisio { get; set; }

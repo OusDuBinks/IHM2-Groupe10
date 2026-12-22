@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using StageConnect.API.Auth;
 using StageConnect.API.Data;
 using StageConnect.API.Models;
 
@@ -15,7 +17,13 @@ public class AuthController : ControllerBase
 {
     private static readonly PasswordHasher<Utilisateur> Hasher = new();
     private readonly AppDbContext _db;
-    public AuthController(AppDbContext db) => _db = db;
+    private readonly TokenService _tokens;
+
+    public AuthController(AppDbContext db, TokenService tokens)
+    {
+        _db = db;
+        _tokens = tokens;
+    }
 
     public record RegisterRequest(
         string? NomComplet,
@@ -29,6 +37,7 @@ public class AuthController : ControllerBase
 
     public record LoginRequest(string? Email, string? MotDePasse, string? Password);
 
+    [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest req)
     {
@@ -47,7 +56,7 @@ public class AuthController : ControllerBase
         if (!IsPasswordValid(motDePasse, out var pwdError))
             return BadRequest(new { message = pwdError });
 
-        var emailNorm = req.Email.Trim().ToLower();
+        var emailNorm = req.Email.Trim().ToLowerInvariant();
         if (await _db.Utilisateurs.AnyAsync(u => u.Email.ToLower() == emailNorm))
             return Conflict(new { message = "Un compte existe déjà avec cette adresse e-mail." });
 
@@ -91,7 +100,7 @@ public class AuthController : ControllerBase
 
                 if (offreAccueil != null)
                 {
-                    var recruteurEmail = (offreAccueil.RecruteurEmail ?? string.Empty).Trim().ToLower();
+                    var recruteurEmail = (offreAccueil.RecruteurEmail ?? string.Empty).Trim().ToLowerInvariant();
                     var recruteurAccueil = await _db.Utilisateurs
                         .FirstOrDefaultAsync(u => u.Email.ToLower() == recruteurEmail);
 
@@ -102,6 +111,7 @@ public class AuthController : ControllerBase
                         Destinataire = user.NomComplet,
                         Contenu = $"Bienvenue sur StageConnect {user.NomComplet} ! N'hésitez pas à me contacter pour vos questions sur nos offres.",
                         EstInvitationEntretien = false,
+                        EstLu = false,
                         Horodatage = DateTime.UtcNow
                     });
                 }
@@ -109,9 +119,13 @@ public class AuthController : ControllerBase
         }
 
         await _db.SaveChangesAsync();
-        return Ok(BuildAuthResponse(user, candidat));
+
+        var token = _tokens.CreateToken(user, candidat);
+        TokenService.AppendAuthCookie(Response, Request, token);
+        return Ok(BuildAuthResponse(user, candidat, token));
     }
 
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest req)
     {
@@ -119,7 +133,7 @@ public class AuthController : ControllerBase
         if (string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(motDePasse))
             return BadRequest(new { message = "Veuillez renseigner votre adresse e-mail et votre mot de passe." });
 
-        var emailNorm = req.Email.Trim().ToLower();
+        var emailNorm = req.Email.Trim().ToLowerInvariant();
         var user = await _db.Utilisateurs.FirstOrDefaultAsync(u => u.Email.ToLower() == emailNorm);
 
         if (user == null || !VerifyPassword(user, motDePasse, out var needsRehash))
@@ -137,10 +151,41 @@ public class AuthController : ControllerBase
             candidat = await _db.Candidats.FirstOrDefaultAsync(c => c.EmailUniversitaire.ToLower() == emailNorm);
         }
 
-        return Ok(BuildAuthResponse(user, candidat));
+        var token = _tokens.CreateToken(user, candidat);
+        TokenService.AppendAuthCookie(Response, Request, token);
+        return Ok(BuildAuthResponse(user, candidat, token));
     }
 
-    private static object BuildAuthResponse(Utilisateur user, Candidat? candidat) => new
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> Me()
+    {
+        var userId = User.GetUserId();
+        var user = await _db.Utilisateurs.FindAsync(userId);
+        if (user == null)
+        {
+            TokenService.ClearAuthCookie(Response, Request);
+            return Unauthorized(new { message = "Session expirée." });
+        }
+
+        Candidat? candidat = null;
+        if (user.Role.Equals("Etudiant", StringComparison.OrdinalIgnoreCase))
+        {
+            var emailNorm = user.Email.Trim().ToLowerInvariant();
+            candidat = await _db.Candidats.FirstOrDefaultAsync(c => c.EmailUniversitaire.ToLower() == emailNorm);
+        }
+
+        return Ok(BuildAuthResponse(user, candidat, token: null));
+    }
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        TokenService.ClearAuthCookie(Response, Request);
+        return NoContent();
+    }
+
+    private static object BuildAuthResponse(Utilisateur user, Candidat? candidat, string? token) => new
     {
         user.Id,
         EtudiantId = candidat?.Id ?? 0,
@@ -149,7 +194,7 @@ public class AuthController : ControllerBase
         user.Role,
         user.Entreprise,
         user.FicheEntrepriseValidee,
-        Token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user.Id}:{user.Email}:{Guid.NewGuid()}")),
+        Token = token,
         Diplome = candidat?.Diplome ?? string.Empty,
         Etablissement = candidat?.Etablissement ?? string.Empty,
         Formation = candidat != null ? $"{candidat.Diplome} — {candidat.Etablissement}" : user.Entreprise,

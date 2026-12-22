@@ -1,6 +1,25 @@
-function execFormat(cmd) {
-    document.getElementById("offre-wysiwyg").focus();
-    document.execCommand(cmd, false, null);
+function insertBulletPoint() {
+    const area = document.getElementById("offre-description");
+    if (!area) return;
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? area.value.length;
+    const before = area.value.slice(0, start);
+    const after = area.value.slice(end);
+    const prefix = before.length === 0 || before.endsWith("\n") ? "• " : "\n• ";
+    area.value = before + prefix + after;
+    const pos = start + prefix.length;
+    area.selectionStart = area.selectionEnd = pos;
+    area.focus();
+}
+
+function getOffreStatutBadgeHtml(statut) {
+    if (statut === "Brouillon") {
+        return '<span class="badge" style="background:#e0f2fe;color:#0369a1;">○ Brouillon</span>';
+    }
+    if (statut === "Clôturée") {
+        return '<span class="badge" style="background:#fee2e2;color:#991b1b;">■ Clôturée</span>';
+    }
+    return '<span class="badge badge-read">● Active</span>';
 }
 
 function renderSelectedBadges() {
@@ -61,19 +80,24 @@ function renderOffres() {
             <div class="empty-state">
                 <h3>Aucune offre publiée pour le moment</h3>
                 <p>Votre espace <strong>${escapeHtml(AppState.currentUser?.entreprise || "recruteur")}</strong> est prêt. Cliquez sur « + Créer une offre » pour publier votre premier stage.</p>
-                <button class="btn btn-primary" onclick="openStepper()">+ Créer ma première offre</button>
+                <button type="button" class="btn btn-primary" onclick="openStepper()">+ Créer ma première offre</button>
             </div>`;
         return;
     }
 
     container.innerHTML = AppState.offres.map(o => {
         const nbCands = AppState.candidatures.filter(c => c.offreStageId === o.id).length;
+        const dateDebutFr = o.dateDebut ? formatDateFR(o.dateDebut) : "";
+        const statutAction = o.statut === "Active"
+            ? `<button type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:0.78rem;" onclick="changeOffreStatut(${o.id}, 'Clôturée')">Clôturer</button>`
+            : `<button type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:0.78rem;color:var(--success);" onclick="changeOffreStatut(${o.id}, 'Active')">${o.statut === "Brouillon" ? "Publier" : "Réactiver"}</button>`;
+
         return `
-            <div class="offre-card">
+            <div class="offre-card" style="${o.statut === "Clôturée" ? "opacity:0.78;" : ""}">
                 <div>
                     <div class="offre-header">
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <span class="badge badge-read">● ${escapeHtml(o.statut || "Active")}</span>
+                            ${getOffreStatutBadgeHtml(o.statut)}
                             ${o.teletravailAutorise ? '<span class="badge badge-hybrid">Télétravail partiel</span>' : ""}
                         </div>
                         <div style="display:flex;gap:6px;">
@@ -89,17 +113,21 @@ function renderOffres() {
                         <span>📍 ${escapeHtml(o.localisation)}</span>
                         <span>⏳ ${o.dureeMois} mois</span>
                         <span>💶 <strong>${o.gratification} €/mois</strong></span>
+                        ${dateDebutFr ? `<span>📅 Début ${escapeHtml(dateDebutFr)}</span>` : ""}
                     </div>
                     <div class="offre-desc" style="white-space:pre-line;">${escapeHtml(o.description)}</div>
                     <div style="margin-top:10px;">
                         ${(o.badgesCompetences || []).map(b => `<span class="badge">${escapeHtml(b)}</span>`).join("")}
                     </div>
                 </div>
-                <div class="offre-footer">
+                <div class="offre-footer" style="flex-wrap:wrap;gap:8px;">
                     <span style="font-size:0.85rem;font-weight:700;color:var(--slate);">👤 ${nbCands} candidature(s)</span>
-                    <button class="btn btn-ghost" style="padding:7px 12px;font-size:0.82rem;" onclick="filterKanbanByOffer(${o.id})">
-                        Suivi des offres →
-                    </button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        ${statutAction}
+                        <button type="button" class="btn btn-ghost" style="padding:7px 12px;font-size:0.82rem;" onclick="filterKanbanByOffer(${o.id})">
+                            Suivi →
+                        </button>
+                    </div>
                 </div>
             </div>
         `;
@@ -111,10 +139,15 @@ function openStepper() {
     document.getElementById("offre-titre").value = "";
     document.getElementById("offre-type").value = "Stage de fin d'études";
     document.getElementById("offre-lieu").value = "";
-    document.getElementById("offre-wysiwyg").innerHTML = "";
+    document.getElementById("offre-description").value = "";
     document.getElementById("offre-duree").value = 6;
     document.getElementById("offre-gratification").value = 1200;
     document.getElementById("offre-teletravail").checked = true;
+    const dateInput = document.getElementById("offre-date-debut");
+    if (dateInput) {
+        dateInput.min = getTodayDateInputValue();
+        dateInput.value = getTodayDateInputValue();
+    }
     AppState.selectedBadges = ["C#", "MVVM"];
 
     renderSelectedBadges();
@@ -130,10 +163,15 @@ function openEditOffre(offreId) {
     document.getElementById("offre-titre").value = offre.titre || "";
     document.getElementById("offre-type").value = offre.typeContrat || "Stage de fin d'études";
     document.getElementById("offre-lieu").value = offre.localisation || "";
-    document.getElementById("offre-wysiwyg").innerText = offre.description || "";
+    document.getElementById("offre-description").value = offre.description || "";
     document.getElementById("offre-duree").value = offre.dureeMois || 6;
     document.getElementById("offre-gratification").value = offre.gratification ?? 1200;
     document.getElementById("offre-teletravail").checked = !!offre.teletravailAutorise;
+    const dateInput = document.getElementById("offre-date-debut");
+    if (dateInput) {
+        dateInput.min = "";
+        dateInput.value = formatDateInputValue(offre.dateDebut);
+    }
     AppState.selectedBadges = [...(offre.badgesCompetences || [])];
 
     renderSelectedBadges();
@@ -164,7 +202,7 @@ function openMobilePreview() {
     const titre = document.getElementById("offre-titre").value.trim();
     const typeContrat = document.getElementById("offre-type").value;
     const lieu = document.getElementById("offre-lieu").value.trim();
-    const descText = document.getElementById("offre-wysiwyg").innerText.trim();
+    const descText = document.getElementById("offre-description").value.trim();
     const duree = document.getElementById("offre-duree").value || 6;
     const gratif = document.getElementById("offre-gratification").value || 1200;
     const dateDebut = document.getElementById("offre-date-debut").value;
@@ -187,7 +225,7 @@ function closePreview() {
     document.getElementById("preview-modal").style.display = "none";
 }
 
-async function confirmPublishOffre() {
+async function confirmPublishOffre(statut = "Active") {
     const titre = document.getElementById("offre-titre").value.trim();
     if (!titre) {
         showToast("Le titre de l'offre est obligatoire.", true);
@@ -196,6 +234,7 @@ async function confirmPublishOffre() {
 
     const dureeMois = parseInt(document.getElementById("offre-duree").value || "6", 10);
     const gratification = parseFloat(document.getElementById("offre-gratification").value || "0");
+    const dateDebutRaw = document.getElementById("offre-date-debut").value;
 
     if (Number.isNaN(dureeMois) || dureeMois <= 0) {
         showToast("La durée du stage doit être supérieure à 0 mois.", true);
@@ -209,15 +248,14 @@ async function confirmPublishOffre() {
     const payload = {
         id: AppState.editingOffreId || 0,
         titre,
-        entreprise: AppState.currentUser?.entreprise || "",
-        recruteurEmail: AppState.currentUser?.email || "",
         typeContrat: document.getElementById("offre-type").value,
         localisation: document.getElementById("offre-lieu").value.trim(),
-        description: document.getElementById("offre-wysiwyg").innerText.trim(),
+        description: document.getElementById("offre-description").value.trim(),
         dureeMois,
         gratification,
+        dateDebut: dateDebutRaw ? `${dateDebutRaw}T00:00:00Z` : null,
         teletravailAutorise: document.getElementById("offre-teletravail").checked,
-        statut: "Active",
+        statut,
         badgesCompetences: [...AppState.selectedBadges]
     };
 
@@ -240,11 +278,30 @@ async function confirmPublishOffre() {
         closeStepper();
         AppState.editingOffreId = null;
 
-        showToast(isEdit ? "Offre mise à jour avec succès !" : "Offre publiée avec succès !");
+        showToast(statut === "Brouillon"
+            ? "Offre enregistrée en brouillon."
+            : (isEdit ? "Offre mise à jour avec succès !" : "Offre publiée avec succès !"));
         await loadAllData();
         switchTab("offres");
     } catch {
         showToast("Erreur réseau lors de l'enregistrement de l'offre.", true);
+    }
+}
+
+async function changeOffreStatut(offreId, nouveauStatut) {
+    try {
+        const res = await apiFetch(`/api/stages/${offreId}/statut?nouveauStatut=${encodeURIComponent(nouveauStatut)}`, {
+            method: "PUT"
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Impossible de modifier le statut de l'offre.", true);
+            return;
+        }
+        showToast(`Statut mis à jour : ${nouveauStatut}`);
+        await loadAllData();
+    } catch {
+        showToast("Erreur réseau lors de la mise à jour du statut.", true);
     }
 }
 

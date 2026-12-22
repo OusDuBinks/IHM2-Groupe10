@@ -77,10 +77,10 @@ C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\bin\Debug\net10.0
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\bin\Debug\net10.0\UglyToad.PdfPig.Fonts.dll
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\bin\Debug\net10.0\UglyToad.PdfPig.Tokenization.dll
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\bin\Debug\net10.0\UglyToad.PdfPig.Tokens.dll
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\l85lyyq4d4-{0}-kvyx4zfzk7-kvyx4zfzk7.gz
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\cv4r7ffh76-{0}-4mtd5qqht1-4mtd5qqht1.gz
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\pgrbllo1ku-{0}-9sf6o1mxja-9sf6o1mxja.gz
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\65sfvtnzhi-{0}-uwsbyg762m-uwsbyg762m.gz
 C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\jwfry7ujdk-{0}-j9bxxlu4vu-j9bxxlu4vu.gz
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\4v0cjj6xds-{0}-ko6a7gb05n-ko6a7gb05n.gz
-C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\dgtrsa5ibi-{0}-l7huq16cu1-l7huq16cu1.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\cv4r7ffh76-{0}-fuoejb8pk8-fuoejb8pk8.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\pgrbllo1ku-{0}-j7osuu6ucf-j7osuu6ucf.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\65sfvtnzhi-{0}-yfkneamps9-yfkneamps9.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\4v0cjj6xds-{0}-vutcfc3wkk-vutcfc3wkk.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\dgtrsa5ibi-{0}-a1y1801f0w-a1y1801f0w.gz
+C:\Users\osama\IHM2-Groupe10\StageConnect\src\StageConnect.API\obj\Debug\net10.0\compressed\l85lyyq4d4-{0}-6rev8djlld-6rev8djlld.gz

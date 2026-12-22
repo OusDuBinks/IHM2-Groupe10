@@ -1,12 +1,16 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using StageConnect.API.Auth;
 using StageConnect.API.Data;
 using StageConnect.Shared.Dtos;
 using UglyToad.PdfPig;
 
 namespace StageConnect.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/profil")]
 public class ProfilController : ControllerBase
@@ -156,6 +160,7 @@ public class ProfilController : ControllerBase
         _cvFolder = Path.Combine(env.ContentRootPath, "Uploads", "cv");
     }
 
+    [AllowAnonymous]
     [HttpGet("/api/referentiel/competences")]
     public ActionResult<IEnumerable<string>> GetReferentielCompetences()
     {
@@ -168,6 +173,7 @@ public class ProfilController : ControllerBase
         return Ok(competences);
     }
 
+    [Authorize(Roles = "Etudiant")]
     [HttpPost("{id:int}/cv/upload")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(10_485_760)]
@@ -176,8 +182,8 @@ public class ProfilController : ControllerBase
         IFormFile? file,
         [FromQuery] bool remplacerBadges = false)
     {
-        if (id <= 0)
-            return BadRequest(new { message = "Identifiant candidat invalide." });
+        if (id <= 0 || id != User.GetEtudiantId())
+            return Forbid();
 
         var candidat = await _db.Candidats.FindAsync(id);
         if (candidat == null)
@@ -223,18 +229,9 @@ public class ProfilController : ControllerBase
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
-        List<string> badgesFinaux;
-        if (remplacerBadges && detectees.Count > 0)
-        {
-            badgesFinaux = detectees;
-        }
-        else
-        {
-            badgesFinaux = existantes
-                .Concat(detectees)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
+        List<string> badgesFinaux = (remplacerBadges && detectees.Count > 0)
+            ? detectees
+            : existantes.Concat(detectees).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         candidat.CvPdfFileName = Path.GetFileName(file.FileName);
         candidat.BadgesTechniquesCsv = string.Join(", ", badgesFinaux);
@@ -263,6 +260,27 @@ public class ProfilController : ControllerBase
     public async Task<IActionResult> GetCvFile(int id, [FromQuery] bool download = false)
     {
         if (id <= 0) return BadRequest();
+
+        if (User.IsEtudiant())
+        {
+            if (id != User.GetEtudiantId()) return Forbid();
+        }
+        else if (User.IsRecruteur())
+        {
+            var myEmail = User.GetEmail();
+            var aPostuleChezMoi = await (
+                from c in _db.Candidatures
+                join o in _db.OffresStages on c.OffreStageId equals o.Id
+                where c.CandidatId == id && o.RecruteurEmail.ToLower() == myEmail
+                select c.Id
+            ).AnyAsync();
+
+            if (!aPostuleChezMoi) return Forbid();
+        }
+        else
+        {
+            return Forbid();
+        }
 
         var candidat = await _db.Candidats.FindAsync(id);
         if (candidat == null) return NotFound();

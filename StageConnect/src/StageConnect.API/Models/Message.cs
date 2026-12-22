@@ -13,4 +13,5 @@ public class Message
     public DateTime? DateEntretienProposee { get; set; }
     public string? LienVisio { get; set; }
     public string StatutEntretien { get; set; } = "En attente de confirmation du candidat";
+    public bool EstLu { get; set; }
 }

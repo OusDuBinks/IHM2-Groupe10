@@ -30,6 +30,43 @@ function parseTime24(raw) {
     return `${String(hh).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
+function buildLocalDateFromInputs() {
+    const dateVal = document.getElementById("interview-date")?.value;
+    const timeVal = document.getElementById("interview-time")?.value || "14:00";
+    const parts = parseDateToIsoParts(dateVal);
+    if (!parts) return { error: "Date invalide." };
+
+    const time24 = parseTime24(timeVal);
+    if (!time24) return { error: "Heure invalide (format 24h attendu : HH:mm)." };
+
+    const [hh, mm] = time24.split(":").map(Number);
+    const dt = new Date(Number(parts.yyyy), Number(parts.mm) - 1, Number(parts.dd), hh, mm, 0, 0);
+    if (Number.isNaN(dt.getTime())) return { error: "Date ou heure invalide." };
+    return { date: dt };
+}
+
+function updateInterviewDatePreview() {
+    const el = document.getElementById("interview-date-preview");
+    if (!el) return;
+    const { date, error } = buildLocalDateFromInputs();
+    if (error || !date) {
+        el.innerText = error || "";
+        el.style.color = "var(--danger)";
+        return;
+    }
+    const label = date.toLocaleString("fr-FR", {
+        weekday: "long",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    });
+    el.innerText = `Créneau sélectionné : ${label}`;
+    el.style.color = date.getTime() < Date.now() - 60000 ? "var(--danger)" : "var(--muted)";
+}
+
 function getAllChatThreads() {
     if (Array.isArray(AppState.chatThreads)) {
         return AppState.chatThreads.map(t => ({
@@ -38,7 +75,8 @@ function getAllChatThreads() {
             candidatNom: t.candidatNom || "",
             hasCandidature: t.hasCandidature !== false,
             dernierMessage: t.dernierMessage || "",
-            dernierHorodatage: t.dernierHorodatage || null
+            dernierHorodatage: t.dernierHorodatage || null,
+            nbNonLus: Number(t.nbNonLus || 0)
         }));
     }
 
@@ -54,7 +92,8 @@ function getAllChatThreads() {
                 candidatNom: c.candidatNom || "",
                 hasCandidature: true,
                 dernierMessage: "",
-                dernierHorodatage: c.dateEnvoi || null
+                dernierHorodatage: c.dateEnvoi || null,
+                nbNonLus: 0
             });
         }
     });
@@ -62,10 +101,9 @@ function getAllChatThreads() {
 }
 
 async function refreshChatThreads() {
-    if (!AppState.currentUser?.email) return;
+    if (!AppState.currentUser) return;
     try {
-        const emailQuery = encodeURIComponent(AppState.currentUser.email);
-        const res = await apiFetch(`/api/messages/threads?recruteurEmail=${emailQuery}`);
+        const res = await apiFetch("/api/messages/threads");
         if (!res.ok) return;
         AppState.chatThreads = await res.json();
         if (document.getElementById("tab-chat").style.display !== "none") {
@@ -73,6 +111,32 @@ async function refreshChatThreads() {
         }
     } catch {
         // Conserve la liste actuelle en mémoire
+    }
+}
+
+async function markActiveThreadAsRead() {
+    if (!AppState.activeChatThread || !AppState.currentUser) return;
+    try {
+        const params = new URLSearchParams({
+            offreId: String(AppState.activeChatThread.offreStageId),
+            contact: AppState.activeChatThread.candidatNom
+        });
+        const res = await apiFetch(`/api/messages/mark-read?${params.toString()}`, { method: "PUT" });
+        if (res.ok) {
+            const data = await res.json().catch(() => ({ marked: 0 }));
+            if (data.marked > 0) {
+                if (Array.isArray(AppState.chatThreads)) {
+                    const match = AppState.chatThreads.find(t =>
+                        String(t.offreStageId) === String(AppState.activeChatThread.offreStageId) &&
+                        (t.candidatNom || "").toLowerCase() === (AppState.activeChatThread.candidatNom || "").toLowerCase());
+                    if (match) match.nbNonLus = 0;
+                }
+                if (typeof loadUnreadCount === "function") loadUnreadCount();
+                renderChatContacts();
+            }
+        }
+    } catch {
+        // Non bloquant
     }
 }
 
@@ -142,14 +206,18 @@ function renderChatContacts() {
         const subTag = t.hasCandidature === false
             ? ' <span class="badge" style="font-size:0.65rem;padding:1px 5px;background:#fef3c7;color:#92400e;">Question</span>'
             : "";
+        const unreadPill = t.nbNonLus > 0
+            ? `<span style="margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:0.7rem;font-weight:700;padding:1px 6px;flex-shrink:0;">${t.nbNonLus}</span>`
+            : "";
 
         return `
             <div class="contact-item ${isActive ? "active" : ""}" onclick="selectChatThreadByIndex(${idx})">
                 <div class="avatar" style="background:${isActive ? "var(--primary)" : "var(--secondary)"};">${escapeHtml(initials)}</div>
-                <div style="overflow:hidden;min-width:0;">
+                <div style="overflow:hidden;min-width:0;flex:1;">
                     <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.candidatNom)}${subTag}</div>
                     <div style="font-size:0.74rem;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.offreTitre)}</div>
                 </div>
+                ${unreadPill}
             </div>
         `;
     }).join("");
@@ -197,6 +265,11 @@ function toggleMeetingWidget(forceState) {
     const widget = document.getElementById("meeting-widget");
     const show = typeof forceState === "boolean" ? forceState : widget.style.display !== "block";
     widget.style.display = show ? "block" : "none";
+    if (show) {
+        const dateEl = document.getElementById("interview-date");
+        if (dateEl) dateEl.min = getTodayDateInputValue();
+        updateInterviewDatePreview();
+    }
 }
 
 async function loadMessages() {
@@ -208,8 +281,7 @@ async function loadMessages() {
 
     const params = new URLSearchParams({
         offreId: String(AppState.activeChatThread.offreStageId),
-        contact: AppState.activeChatThread.candidatNom,
-        recruteurEmail: AppState.currentUser.email
+        contact: AppState.activeChatThread.candidatNom
     });
 
     try {
@@ -242,13 +314,17 @@ async function loadMessages() {
             }
 
             const icsLink = m.id && m.dateEntretienProposee
-                ? `<a href="/api/messages/${encodeURIComponent(m.id)}/ics" class="badge" style="background:#e0f2fe;color:#0369a1;text-decoration:none;margin-left:6px;">📅 Ajouter au calendrier (.ics)</a>`
+                ? `<a href="/api/messages/${encodeURIComponent(m.id)}/ics" class="badge" style="background:#e0f2fe;color:#0369a1;text-decoration:none;">📅 Calendrier (.ics)</a>`
+                : "";
+
+            const reproposeBtn = statutLower.includes("autre date")
+                ? `<button type="button" class="badge" style="border:none;cursor:pointer;background:var(--primary);color:#fff;" onclick="toggleMeetingWidget(true)">↻ Proposer un autre créneau</button>`
                 : "";
 
             return `
                 <div class="msg-bubble ${isRh ? "msg-rh" : "msg-cand"}">
                     <div style="font-size:0.75rem;font-weight:700;opacity:0.8;margin-bottom:4px;">${escapeHtml(m.expediteur)}</div>
-                    <div>${escapeHtml(m.contenu)}</div>
+                    <div style="white-space:pre-line;">${escapeHtml(m.contenu)}</div>
                     ${m.estInvitationEntretien ? `
                         <div class="invite-card">
                             <div style="font-weight:700;margin-bottom:4px;">📅 Invitation d'entretien vidéo</div>
@@ -256,15 +332,18 @@ async function loadMessages() {
                             ${safeVisioUrl
                                 ? `<div style="margin-top:2px;">Lien visio : <a href="${escapeHtml(safeVisioUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:underline;">${escapeHtml(m.lienVisio)}</a></div>`
                                 : (m.lienVisio ? `<div style="color:var(--primary);margin-top:2px;">Lien visio : ${escapeHtml(m.lienVisio)}</div>` : "")}
-                            <div style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                            <div style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
                                 <span class="badge" style="${statutStyle}">${escapeHtml(statutTxt)}</span>
                                 ${icsLink}
+                                ${reproposeBtn}
                             </div>
                         </div>` : ""}
                     <div class="msg-time">${formatTime(m.horodatage)}</div>
                 </div>`;
         }).join("");
         box.scrollTop = box.scrollHeight;
+
+        await markActiveThreadAsRead();
     } catch {
         box.innerHTML = '<div style="color:var(--danger);text-align:center;margin:auto;">Erreur réseau lors du chargement des messages.</div>';
     }
@@ -281,7 +360,6 @@ async function sendChatMessage() {
             method: "POST",
             body: JSON.stringify({
                 offreStageId: AppState.activeChatThread.offreStageId,
-                expediteur: AppState.currentUser.nomComplet,
                 destinataire: AppState.activeChatThread.candidatNom,
                 contenu: text,
                 estInvitationEntretien: false
@@ -303,41 +381,30 @@ async function sendChatMessage() {
 
 async function sendMeetingInvite() {
     if (!AppState.activeChatThread || !AppState.currentUser) return;
-    const dateVal = document.getElementById("interview-date").value;
-    const timeVal = document.getElementById("interview-time").value || "14:00";
-    const isVideo = document.getElementById("interview-video").checked;
-
-    const parts = parseDateToIsoParts(dateVal);
-    if (!parts) {
-        showToast("Date invalide (format attendu : jj/mm/aaaa).", true);
+    const { date, error } = buildLocalDateFromInputs();
+    if (error || !date) {
+        showToast(error || "Date invalide.", true);
         return;
     }
 
-    const time24 = parseTime24(timeVal);
-    if (!time24) {
-        showToast("Heure invalide (format 24h attendu : HH:mm).", true);
-        return;
-    }
-
-    const localDateTimeStr = `${parts.yyyy}-${parts.mm}-${parts.dd}T${time24}:00`;
-    const checkDate = new Date(localDateTimeStr);
-    if (Number.isNaN(checkDate.getTime()) || checkDate.getTime() < Date.now() - 60000) {
+    if (date.getTime() < Date.now() - 60000) {
         showToast("Veuillez choisir une date et une heure futures.", true);
         return;
     }
+
+    const isVideo = document.getElementById("interview-video").checked;
 
     try {
         const res = await apiFetch("/api/messages", {
             method: "POST",
             body: JSON.stringify({
                 offreStageId: AppState.activeChatThread.offreStageId,
-                expediteur: AppState.currentUser.nomComplet,
                 destinataire: AppState.activeChatThread.candidatNom,
                 contenu: isVideo
                     ? "Proposition d'un entretien vidéo avec lien généré automatiquement."
                     : "Proposition d'un créneau d'entretien.",
                 estInvitationEntretien: true,
-                dateEntretienProposee: localDateTimeStr,
+                dateEntretienProposee: date.toISOString(),
                 statutEntretien: "En attente de confirmation du candidat"
             })
         });
