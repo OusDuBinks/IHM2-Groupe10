@@ -72,11 +72,14 @@ function checkPasswordMatch() {
 function resetRecruiterWorkspace() {
     AppState.offres = [];
     AppState.candidatures = [];
+    AppState.chatThreads = null;
     AppState.activeChatThread = null;
     AppState.visibleThreads = [];
     AppState.selectedCandidature = null;
     AppState.editingOffreId = null;
     AppState.deletingOffreId = null;
+
+    if (typeof resetChatUnreadBadge === "function") resetChatUnreadBadge();
 
     document.getElementById("kanban-offre-filter").value = "";
     document.getElementById("chat-offre-filter").value = "";
@@ -100,6 +103,7 @@ function applyUserSession(user) {
 
     document.getElementById("auth-overlay").style.display = "none";
     switchTab("offres");
+    if (typeof loadReferentielCompetences === "function") loadReferentielCompetences();
     loadAllData();
 }
 
@@ -123,20 +127,24 @@ async function handleLogin(e) {
 
     if (hasError) return;
 
-    const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, motDePasse: password })
-    });
-    const data = await res.json();
-    if (!res.ok) return showAuthError(data.message || "Erreur de connexion.");
+    try {
+        const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, motDePasse: password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return showAuthError(data.message || `Erreur de connexion (${res.status}).`);
 
-    if (data.role && data.role !== "Recruteur") {
-        return showAuthError("Ce portail est réservé aux comptes recruteurs.");
+        if (data.role && data.role !== "Recruteur") {
+            return showAuthError("Ce portail est réservé aux comptes recruteurs.");
+        }
+
+        applyUserSession(data);
+        showToast(`Bienvenue ${data.nomComplet} !`);
+    } catch {
+        showAuthError("Serveur API injoignable. Vérifiez que StageConnect.API est démarré.");
     }
-
-    applyUserSession(data);
-    showToast(`Bienvenue ${data.nomComplet} !`);
 }
 
 async function handleRegister(e) {
@@ -164,22 +172,26 @@ async function handleRegister(e) {
 
     if (firstInvalid) { document.getElementById(firstInvalid).focus(); return; }
 
-    const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            nomComplet: nom,
-            entreprise,
-            email,
-            motDePasse: password,
-            role: "Recruteur"
-        })
-    });
-    const data = await res.json();
-    if (!res.ok) return showAuthError(data.message || "Erreur lors de l'inscription.");
+    try {
+        const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nomComplet: nom,
+                entreprise,
+                email,
+                motDePasse: password,
+                role: "Recruteur"
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return showAuthError(data.message || `Erreur lors de l'inscription (${res.status}).`);
 
-    applyUserSession(data);
-    showToast("Compte créé ! Publiez votre première offre.");
+        applyUserSession(data);
+        showToast("Compte créé ! Publiez votre première offre.");
+    } catch {
+        showAuthError("Serveur API injoignable. Vérifiez que StageConnect.API est démarré.");
+    }
 }
 
 async function demoQuickLogin() {

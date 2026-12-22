@@ -108,6 +108,8 @@ public class ProfileViewModel : BaseViewModel
 
     public void ChargerDepuisSession()
     {
+        StatusMessage = string.Empty;
+        MessageSucces = string.Empty;
         var user = ApiService.UtilisateurConnecte;
         if (user == null) return;
 

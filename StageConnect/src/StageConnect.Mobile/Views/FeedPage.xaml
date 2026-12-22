@@ -11,8 +11,8 @@
                 <!-- En-tête -->
                 <Grid ColumnDefinitions="*,Auto">
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Bonjour Thomas 👋" FontSize="22" FontAttributes="Bold"
-                               TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="{Binding MessageBienvenue}" FontSize="22" FontAttributes="Bold"
+                            TextColor="{StaticResource TextPrimary}" />
                         <Label Text="Trouvez votre stage PFE ou M1 en quelques secondes" FontSize="14"
                                TextColor="{StaticResource TextSecondary}" />
                     </VerticalStackLayout>

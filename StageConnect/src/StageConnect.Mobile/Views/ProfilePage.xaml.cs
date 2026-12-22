@@ -32,6 +32,13 @@ public partial class ProfilePage : ContentPage
     {
         try
         {
+            var user = ApiService.UtilisateurConnecte;
+            if (user == null || user.EtudiantId <= 0)
+            {
+                await DisplayAlertAsync("Session expirée", "Veuillez vous reconnecter avant d'importer votre CV.", "OK");
+                return;
+            }
+
             var pdfType = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
             {
                 { DevicePlatform.Android, new[] { "application/pdf" } },
@@ -46,36 +53,49 @@ public partial class ProfilePage : ContentPage
 
             if (result == null) return;
 
-            var user = ApiService.UtilisateurConnecte;
-            if (user != null)
-            {
-                Preferences.Default.Set($"Cv_{user.EtudiantId}", result.FileName);
-                await _api.MettreAJourCvAsync(user.EtudiantId, result.FileName);
-            }
+            var remplacer = await DisplayAlertAsync(
+                "Compétences du CV",
+                "Souhaitez-vous remplacer vos badges actuels par ceux détectés dans ce PDF ou les fusionner ?",
+                "Remplacer",
+                "Fusionner");
 
-            _vm.CvPdfFileName = result.FileName;
-            _vm.TauxCompletion = 100;
+            var (maj, nbDetectees) = await _api.UploadCvAsync(user.EtudiantId, result, remplacer);
+            if (maj == null) return;
 
-            await DisplayAlert(
-                "CV importé",
-                $"Le fichier « {result.FileName} » a bien été enregistré sur votre profil.",
-                "OK");
+            Preferences.Default.Set($"Cv_{user.EtudiantId}", maj.CvPdfFileName);
+
+            _vm.ChargerDepuisSession();
+            _vm.CvPdfFileName = maj.CvPdfFileName;
+            _vm.TauxCompletion = maj.TauxCompletion;
+            _vm.Badges.Clear();
+            foreach (var badge in maj.BadgesTechniques)
+                _vm.Badges.Add(badge);
+
+            var msg = nbDetectees > 0
+                ? $"« {maj.CvPdfFileName} » enregistré.\n{nbDetectees} compétence(s) détectée(s) automatiquement dans votre CV."
+                : $"« {maj.CvPdfFileName} » enregistré.\nAucun mot-clé texte détecté (PDF scanné ou image ?) : vous pouvez ajouter vos badges manuellement.";
+
+            await DisplayAlertAsync("CV importé", msg, "OK");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Erreur d'import", ex.Message, "OK");
+            await DisplayAlertAsync("Erreur d'import", ex.Message, "OK");
         }
     }
 
     private async void OnDeconnexionClicked(object sender, EventArgs e)
     {
-        var confirmer = await DisplayAlert(
+        var confirmer = await DisplayAlertAsync(
             "Déconnexion",
             "Voulez-vous vraiment vous déconnecter de votre compte ?",
             "Se déconnecter",
             "Annuler");
 
         if (!confirmer) return;
+
+        var chatVm = IPlatformApplication.Current?.Services.GetService<ChatViewModel>();
+        if (chatVm != null)
+            await chatVm.ArreterSignalRAsync();
 
         ApiService.Deconnecter();
 

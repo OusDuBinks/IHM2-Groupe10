@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StageConnect.API.Data;
@@ -12,6 +13,7 @@ namespace StageConnect.API.Controllers;
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
 {
+    private static readonly PasswordHasher<Utilisateur> Hasher = new();
     private readonly AppDbContext _db;
     public AuthController(AppDbContext db) => _db = db;
 
@@ -55,13 +57,13 @@ public class AuthController : ControllerBase
         {
             NomComplet = req.NomComplet.Trim(),
             Email = emailNorm,
-            MotDePasseHash = HashPassword(motDePasse!),
             Role = estRecruteur ? "Recruteur" : "Etudiant",
             Entreprise = string.IsNullOrWhiteSpace(req.Entreprise)
                 ? (estRecruteur ? "Non renseignée" : (req.Etablissement?.Trim() ?? "UGA"))
                 : req.Entreprise.Trim(),
             FicheEntrepriseValidee = true
         };
+        user.MotDePasseHash = Hasher.HashPassword(user, motDePasse!);
 
         _db.Utilisateurs.Add(user);
 
@@ -83,14 +85,26 @@ public class AuthController : ControllerBase
                 };
                 _db.Candidats.Add(candidat);
 
-                _db.Messages.Add(new Message
+                var offreAccueil = await _db.OffresStages
+                    .FirstOrDefaultAsync(o => o.Statut == "Active" && o.Entreprise == "Sopra Steria")
+                    ?? await _db.OffresStages.FirstOrDefaultAsync(o => o.Statut == "Active");
+
+                if (offreAccueil != null)
                 {
-                    Expediteur = "Valérie Perrin (RH - Sopra Steria)",
-                    Destinataire = user.NomComplet,
-                    Contenu = $"Bienvenue sur StageConnect {user.NomComplet} ! N'hésitez pas à me contacter pour vos questions sur nos offres.",
-                    EstInvitationEntretien = false,
-                    Horodatage = DateTime.UtcNow
-                });
+                    var recruteurEmail = (offreAccueil.RecruteurEmail ?? string.Empty).Trim().ToLower();
+                    var recruteurAccueil = await _db.Utilisateurs
+                        .FirstOrDefaultAsync(u => u.Email.ToLower() == recruteurEmail);
+
+                    _db.Messages.Add(new Message
+                    {
+                        OffreStageId = offreAccueil.Id,
+                        Expediteur = recruteurAccueil?.NomComplet ?? "Valérie Perrin",
+                        Destinataire = user.NomComplet,
+                        Contenu = $"Bienvenue sur StageConnect {user.NomComplet} ! N'hésitez pas à me contacter pour vos questions sur nos offres.",
+                        EstInvitationEntretien = false,
+                        Horodatage = DateTime.UtcNow
+                    });
+                }
             }
         }
 
@@ -106,13 +120,16 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Veuillez renseigner votre adresse e-mail et votre mot de passe." });
 
         var emailNorm = req.Email.Trim().ToLower();
-        var hash = HashPassword(motDePasse);
+        var user = await _db.Utilisateurs.FirstOrDefaultAsync(u => u.Email.ToLower() == emailNorm);
 
-        var user = await _db.Utilisateurs.FirstOrDefaultAsync(u =>
-            u.Email.ToLower() == emailNorm && u.MotDePasseHash == hash);
-
-        if (user == null)
+        if (user == null || !VerifyPassword(user, motDePasse, out var needsRehash))
             return Unauthorized(new { message = "Adresse e-mail ou mot de passe incorrect." });
+
+        if (needsRehash)
+        {
+            user.MotDePasseHash = Hasher.HashPassword(user, motDePasse);
+            await _db.SaveChangesAsync();
+        }
 
         Candidat? candidat = null;
         if (user.Role.Equals("Etudiant", StringComparison.OrdinalIgnoreCase))
@@ -143,6 +160,38 @@ public class AuthController : ControllerBase
             .ToList()
     };
 
+    private static bool VerifyPassword(Utilisateur user, string password, out bool needsRehash)
+    {
+        needsRehash = false;
+        if (string.IsNullOrWhiteSpace(user.MotDePasseHash))
+            return false;
+
+        if (Regex.IsMatch(user.MotDePasseHash, @"^[0-9a-fA-F]{64}$"))
+        {
+            var legacyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)));
+            var match = CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(legacyHash),
+                Encoding.UTF8.GetBytes(user.MotDePasseHash.ToUpperInvariant()));
+            if (match) needsRehash = true;
+            return match;
+        }
+
+        try
+        {
+            var result = Hasher.VerifyHashedPassword(user, user.MotDePasseHash, password);
+            if (result == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                needsRehash = true;
+                return true;
+            }
+            return result == PasswordVerificationResult.Success;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     private static bool IsPasswordValid(string? password, out string errorMessage)
     {
         if (string.IsNullOrWhiteSpace(password)) { errorMessage = "Le mot de passe est obligatoire."; return false; }
@@ -155,9 +204,6 @@ public class AuthController : ControllerBase
         return true;
     }
 
-    public static string HashPassword(string password)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
-        return Convert.ToHexString(bytes);
-    }
+    public static string HashPassword(string password) =>
+        Hasher.HashPassword(new Utilisateur(), password);
 }

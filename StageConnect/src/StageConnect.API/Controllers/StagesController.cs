@@ -68,6 +68,15 @@ public class StagesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<OffreStageDto>> CreateOffre([FromBody] OffreStageDto dto)
     {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Titre))
+            return BadRequest(new { message = "Le titre de l'offre est obligatoire." });
+
+        if (dto.DureeMois <= 0)
+            return BadRequest(new { message = "La durée du stage doit être supérieure à 0 mois." });
+
+        if (dto.Gratification < 0)
+            return BadRequest(new { message = "La gratification ne peut pas être négative." });
+
         var email = ResolveRecruteurEmail(dto.RecruteurEmail);
         if (string.IsNullOrWhiteSpace(email))
             return BadRequest(new { message = "L'identité du recruteur est requise pour créer une offre." });
@@ -76,18 +85,18 @@ public class StagesController : ControllerBase
 
         var entity = new OffreStage
         {
-            Titre = dto.Titre,
+            Titre = dto.Titre.Trim(),
             Entreprise = !string.IsNullOrWhiteSpace(recruteur?.Entreprise)
                 ? recruteur.Entreprise
                 : (string.IsNullOrWhiteSpace(dto.Entreprise) ? "Entreprise" : dto.Entreprise.Trim()),
             RecruteurEmail = email,
-            TypeContrat = dto.TypeContrat,
-            Localisation = dto.Localisation,
-            Description = dto.Description,
+            TypeContrat = string.IsNullOrWhiteSpace(dto.TypeContrat) ? "Stage de fin d'études" : dto.TypeContrat.Trim(),
+            Localisation = dto.Localisation?.Trim() ?? string.Empty,
+            Description = dto.Description?.Trim() ?? string.Empty,
             DureeMois = dto.DureeMois,
             Gratification = dto.Gratification,
             TeletravailAutorise = dto.TeletravailAutorise,
-            Statut = string.IsNullOrWhiteSpace(dto.Statut) ? "Active" : dto.Statut,
+            Statut = string.IsNullOrWhiteSpace(dto.Statut) ? "Active" : dto.Statut.Trim(),
             BadgesCsv = string.Join(",", dto.BadgesCompetences ?? new List<string>()),
             DatePublication = DateTime.UtcNow
         };
@@ -101,6 +110,15 @@ public class StagesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<OffreStageDto>> UpdateOffre(int id, [FromBody] OffreStageDto dto)
     {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Titre))
+            return BadRequest(new { message = "Le titre de l'offre est obligatoire." });
+
+        if (dto.DureeMois <= 0)
+            return BadRequest(new { message = "La durée du stage doit être supérieure à 0 mois." });
+
+        if (dto.Gratification < 0)
+            return BadRequest(new { message = "La gratification ne peut pas être négative." });
+
         var entity = await _db.OffresStages.FindAsync(id);
         if (entity == null) return NotFound(new { message = "Offre introuvable." });
 
@@ -108,14 +126,14 @@ public class StagesController : ControllerBase
         if (string.IsNullOrWhiteSpace(email) || !entity.RecruteurEmail.Equals(email, StringComparison.OrdinalIgnoreCase))
             return StatusCode(403, new { message = "Vous ne pouvez pas modifier l'offre d'un autre recruteur." });
 
-        entity.Titre = dto.Titre;
-        entity.TypeContrat = dto.TypeContrat;
-        entity.Localisation = dto.Localisation;
-        entity.Description = dto.Description;
+        entity.Titre = dto.Titre.Trim();
+        entity.TypeContrat = string.IsNullOrWhiteSpace(dto.TypeContrat) ? entity.TypeContrat : dto.TypeContrat.Trim();
+        entity.Localisation = dto.Localisation?.Trim() ?? string.Empty;
+        entity.Description = dto.Description?.Trim() ?? string.Empty;
         entity.DureeMois = dto.DureeMois;
         entity.Gratification = dto.Gratification;
         entity.TeletravailAutorise = dto.TeletravailAutorise;
-        entity.Statut = string.IsNullOrWhiteSpace(dto.Statut) ? entity.Statut : dto.Statut;
+        entity.Statut = string.IsNullOrWhiteSpace(dto.Statut) ? entity.Statut : dto.Statut.Trim();
         entity.BadgesCsv = string.Join(",", dto.BadgesCompetences ?? new List<string>());
 
         await _db.SaveChangesAsync();
@@ -157,7 +175,9 @@ public class StagesController : ControllerBase
         Gratification = o.Gratification,
         TeletravailAutorise = o.TeletravailAutorise,
         Statut = o.Statut,
-        BadgesCompetences = o.BadgesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+        BadgesCompetences = (o.BadgesCsv ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList(),
         DatePublication = o.DatePublication,
         NombreVues = o.NombreVues
     };

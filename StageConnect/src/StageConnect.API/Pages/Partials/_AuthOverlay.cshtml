@@ -13,16 +13,16 @@
             <button type="button" id="tab-btn-register" class="auth-tab" onclick="switchAuthMode('register')">Créer un compte</button>
         </div>
 
-        <div id="auth-error" class="auth-error"></div>
+        <div id="auth-error" class="auth-error" role="alert"></div>
 
         <form id="login-form" novalidate onsubmit="handleLogin(event)">
             <label for="login-email">Adresse e-mail professionnelle <span class="req">*</span></label>
-            <input type="email" id="login-email" value="valerie.perrin@soprasteria.com" placeholder="prenom.nom@@entreprise.fr" />
+            <input type="email" id="login-email" autocomplete="email" value="valerie.perrin@soprasteria.com" placeholder="prenom.nom@@entreprise.fr" oninput="clearFieldError('login-email')" />
             <div id="err-login-email" class="field-error">Veuillez saisir une adresse e-mail valide.</div>
 
             <label for="login-password">Mot de passe <span class="req">*</span></label>
             <div class="pwd-wrapper">
-                <input type="password" id="login-password" value="Demo1234!" placeholder="Votre mot de passe" />
+                <input type="password" id="login-password" autocomplete="current-password" value="Demo1234!" placeholder="Votre mot de passe" oninput="clearFieldError('login-password')" />
                 <button type="button" class="pwd-toggle" onclick="togglePwd('login-password', this)" aria-label="Afficher le mot de passe">👁️</button>
             </div>
             <div id="err-login-password" class="field-error">Le mot de passe est obligatoire.</div>
@@ -41,20 +41,20 @@
             </div>
 
             <label for="reg-nom">Nom complet <span class="req">*</span></label>
-            <input type="text" id="reg-nom" placeholder="Ex : Valérie Perrin" oninput="clearFieldError('reg-nom')" />
+            <input type="text" id="reg-nom" autocomplete="name" placeholder="Ex : Valérie Perrin" oninput="clearFieldError('reg-nom')" />
             <div id="err-reg-nom" class="field-error">Veuillez renseigner votre nom et votre prénom.</div>
 
             <label for="reg-entreprise">Entreprise <span class="req">*</span></label>
-            <input type="text" id="reg-entreprise" placeholder="Ex : Sopra Steria" oninput="clearFieldError('reg-entreprise')" />
+            <input type="text" id="reg-entreprise" autocomplete="organization" placeholder="Ex : Sopra Steria" oninput="clearFieldError('reg-entreprise')" />
             <div id="err-reg-entreprise" class="field-error">Veuillez indiquer le nom de votre entreprise.</div>
 
             <label for="reg-email">Adresse e-mail professionnelle <span class="req">*</span></label>
-            <input type="email" id="reg-email" placeholder="prenom.nom@@entreprise.fr" oninput="clearFieldError('reg-email')" />
+            <input type="email" id="reg-email" autocomplete="email" placeholder="prenom.nom@@entreprise.fr" oninput="clearFieldError('reg-email')" />
             <div id="err-reg-email" class="field-error">Format invalide (attendu : exemple@@domaine.fr).</div>
 
             <label for="reg-password">Mot de passe <span class="req">*</span></label>
             <div class="pwd-wrapper">
-                <input type="password" id="reg-password" placeholder="Ex : Stage2026!" oninput="checkPasswordStrength()" />
+                <input type="password" id="reg-password" autocomplete="new-password" placeholder="Ex : Stage2026!" oninput="checkPasswordStrength()" />
                 <button type="button" class="pwd-toggle" onclick="togglePwd('reg-password', this)" aria-label="Afficher le mot de passe">👁️</button>
             </div>
             <div class="pwd-rules" id="pwd-rules-box">
@@ -68,7 +68,7 @@
 
             <label for="reg-password-confirm">Confirmer le mot de passe <span class="req">*</span></label>
             <div class="pwd-wrapper">
-                <input type="password" id="reg-password-confirm" placeholder="Répétez le mot de passe" oninput="checkPasswordMatch()" />
+                <input type="password" id="reg-password-confirm" autocomplete="new-password" placeholder="Répétez le mot de passe" oninput="checkPasswordMatch()" />
                 <button type="button" class="pwd-toggle" onclick="togglePwd('reg-password-confirm', this)" aria-label="Afficher le mot de passe">👁️</button>
             </div>
             <div id="err-reg-password-confirm" class="field-error">Les deux mots de passe ne correspondent pas.</div>

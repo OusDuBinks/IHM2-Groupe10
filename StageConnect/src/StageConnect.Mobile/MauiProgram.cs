@@ -1,6 +1,7 @@
 ﻿using StageConnect.Mobile.Services;
 using StageConnect.Mobile.ViewModels;
 using StageConnect.Mobile.Views;
+using System.Globalization;
 
 namespace StageConnect.Mobile;
 
@@ -33,6 +34,10 @@ public static class MauiProgram
         builder.Services.AddTransient<ProfilePage>();
         builder.Services.AddTransient<ChatPage>();
 
+
+        var fr = new CultureInfo("fr-FR");
+        CultureInfo.DefaultThreadCurrentCulture = fr;
+        CultureInfo.DefaultThreadCurrentUICulture = fr;
         return builder.Build();
     }
 }

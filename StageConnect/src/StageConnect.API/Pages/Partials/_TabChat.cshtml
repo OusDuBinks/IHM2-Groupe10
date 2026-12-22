@@ -7,7 +7,7 @@
             </select>
 
             <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
-                Candidats (<span id="chat-contacts-count">0</span>)
+                Conversations (<span id="chat-contacts-count">0</span>)
             </div>
             <div id="chat-contacts-list"></div>
         </div>
@@ -27,15 +27,15 @@
                 <div id="meeting-widget" class="meeting-widget">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                         <strong style="font-size:0.9rem;">📅 Proposer un créneau d'entretien</strong>
-                        <button type="button" onclick="toggleMeetingWidget(false)" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button>
+                        <button type="button" onclick="toggleMeetingWidget(false)" aria-label="Fermer" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                         <div>
-                            <label>Date de l'entretien</label>
+                            <label for="interview-date">Date de l'entretien</label>
                             <input type="date" id="interview-date" style="margin-bottom:8px;" />
                         </div>
                         <div>
-                            <label>Heure</label>
+                            <label for="interview-time">Heure</label>
                             <input type="time" id="interview-time" value="14:00" style="margin-bottom:8px;" />
                         </div>
                     </div>
@@ -51,12 +51,12 @@
             </div>
 
             <div style="display:flex;gap:10px;align-items:center;">
-                <input type="text" id="chat-input" placeholder="Écrire un message..." style="margin:0;"
-                       onkeypress="if(event.key==='Enter') sendChatMessage()" />
-                <button type="button" id="btn-open-meeting" class="btn btn-ghost" onclick="toggleMeetingWidget()">
+                <input type="text" id="chat-input" placeholder="Écrire un message..." style="margin:0;" disabled
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();sendChatMessage();}" />
+                <button type="button" id="btn-open-meeting" class="btn btn-ghost" onclick="toggleMeetingWidget()" disabled>
                     📅 Proposer un rendez-vous
                 </button>
-                <button type="button" id="btn-send-chat" class="btn btn-primary" onclick="sendChatMessage()">Envoyer</button>
+                <button type="button" id="btn-send-chat" class="btn btn-primary" onclick="sendChatMessage()" disabled>Envoyer</button>
             </div>
         </div>
     </div>

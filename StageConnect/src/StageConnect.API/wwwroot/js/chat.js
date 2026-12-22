@@ -1,3 +1,81 @@
+function parseDateToIsoParts(raw) {
+    const val = (raw || "").trim();
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+    if (iso) return { yyyy: iso[1], mm: iso[2], dd: iso[3] };
+
+    const fr = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(val);
+    if (fr) {
+        const d = parseInt(fr[1], 10);
+        const m = parseInt(fr[2], 10);
+        const y = parseInt(fr[3], 10);
+        const test = new Date(y, m - 1, d);
+        if (test.getFullYear() === y && test.getMonth() === m - 1 && test.getDate() === d) {
+            return {
+                yyyy: String(y),
+                mm: String(m).padStart(2, "0"),
+                dd: String(d).padStart(2, "0")
+            };
+        }
+    }
+    return null;
+}
+
+function parseTime24(raw) {
+    const val = (raw || "").trim().toLowerCase().replace("h", ":");
+    const match = /^(\d{1,2}):(\d{2})$/.exec(val);
+    if (!match) return null;
+    const hh = parseInt(match[1], 10);
+    const min = parseInt(match[2], 10);
+    if (hh < 0 || hh > 23 || min < 0 || min > 59) return null;
+    return `${String(hh).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+function getAllChatThreads() {
+    if (Array.isArray(AppState.chatThreads)) {
+        return AppState.chatThreads.map(t => ({
+            offreStageId: t.offreStageId,
+            offreTitre: t.offreTitre || "Offre",
+            candidatNom: t.candidatNom || "",
+            hasCandidature: t.hasCandidature !== false,
+            dernierMessage: t.dernierMessage || "",
+            dernierHorodatage: t.dernierHorodatage || null
+        }));
+    }
+
+    const threads = [];
+    const seen = new Set();
+    (AppState.candidatures || []).forEach(c => {
+        const key = `${c.offreStageId}::${(c.candidatNom || "").toLowerCase()}`;
+        if (!seen.has(key)) {
+            seen.add(key);
+            threads.push({
+                offreStageId: c.offreStageId,
+                offreTitre: c.offreTitre || "Offre",
+                candidatNom: c.candidatNom || "",
+                hasCandidature: true,
+                dernierMessage: "",
+                dernierHorodatage: c.dateEnvoi || null
+            });
+        }
+    });
+    return threads;
+}
+
+async function refreshChatThreads() {
+    if (!AppState.currentUser?.email) return;
+    try {
+        const emailQuery = encodeURIComponent(AppState.currentUser.email);
+        const res = await apiFetch(`/api/messages/threads?recruteurEmail=${emailQuery}`);
+        if (!res.ok) return;
+        AppState.chatThreads = await res.json();
+        if (document.getElementById("tab-chat").style.display !== "none") {
+            renderChatContacts();
+        }
+    } catch {
+        // Conserve la liste actuelle en mémoire
+    }
+}
+
 function openChatForCandidature(candId) {
     const c = AppState.candidatures.find(item => item.id === candId);
     if (!c) return;
@@ -8,10 +86,8 @@ function openChatForCandidature(candId) {
         candidatNom: c.candidatNom
     };
 
-    switchTab("chat");
     document.getElementById("chat-offre-filter").value = String(c.offreStageId);
-    renderChatContacts();
-    loadMessages();
+    switchTab("chat");
 }
 
 function syncChatOfferFilter() {
@@ -38,23 +114,10 @@ function renderChatContacts() {
     const countEl = document.getElementById("chat-contacts-count");
     const filterOfferId = document.getElementById("chat-offre-filter").value;
 
-    const visibleCands = filterOfferId
-        ? AppState.candidatures.filter(c => String(c.offreStageId) === String(filterOfferId))
-        : AppState.candidatures;
-
-    const threads = [];
-    const seen = new Set();
-    visibleCands.forEach(c => {
-        const key = `${c.offreStageId}::${c.candidatNom}`;
-        if (!seen.has(key)) {
-            seen.add(key);
-            threads.push({
-                offreStageId: c.offreStageId,
-                offreTitre: c.offreTitre,
-                candidatNom: c.candidatNom
-            });
-        }
-    });
+    const allThreads = getAllChatThreads();
+    const threads = filterOfferId
+        ? allThreads.filter(t => String(t.offreStageId) === String(filterOfferId))
+        : allThreads;
 
     AppState.visibleThreads = threads;
     countEl.innerText = threads.length;
@@ -67,21 +130,24 @@ function renderChatContacts() {
     }
 
     if (!AppState.activeChatThread || !threads.some(t =>
-        t.offreStageId === AppState.activeChatThread.offreStageId &&
-        t.candidatNom === AppState.activeChatThread.candidatNom)) {
+        String(t.offreStageId) === String(AppState.activeChatThread.offreStageId) &&
+        t.candidatNom.toLowerCase() === (AppState.activeChatThread.candidatNom || "").toLowerCase())) {
         AppState.activeChatThread = threads[0];
     }
 
     listEl.innerHTML = threads.map((t, idx) => {
-        const isActive = t.offreStageId === AppState.activeChatThread.offreStageId &&
-            t.candidatNom === AppState.activeChatThread.candidatNom;
-        const initials = t.candidatNom.split(" ").map(p => p[0]).join("").substring(0, 2).toUpperCase();
+        const isActive = String(t.offreStageId) === String(AppState.activeChatThread.offreStageId) &&
+            t.candidatNom.toLowerCase() === (AppState.activeChatThread.candidatNom || "").toLowerCase();
+        const initials = (t.candidatNom || "?").split(" ").map(p => p[0]).join("").substring(0, 2).toUpperCase();
+        const subTag = t.hasCandidature === false
+            ? ' <span class="badge" style="font-size:0.65rem;padding:1px 5px;background:#fef3c7;color:#92400e;">Question</span>'
+            : "";
 
         return `
             <div class="contact-item ${isActive ? "active" : ""}" onclick="selectChatThreadByIndex(${idx})">
                 <div class="avatar" style="background:${isActive ? "var(--primary)" : "var(--secondary)"};">${escapeHtml(initials)}</div>
-                <div style="overflow:hidden;">
-                    <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.candidatNom)}</div>
+                <div style="overflow:hidden;min-width:0;">
+                    <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.candidatNom)}${subTag}</div>
                     <div style="font-size:0.74rem;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.offreTitre)}</div>
                 </div>
             </div>
@@ -146,37 +212,62 @@ async function loadMessages() {
         recruteurEmail: AppState.currentUser.email
     });
 
-    const res = await apiFetch(`/api/messages?${params.toString()}`);
-    const msgs = await res.json();
+    try {
+        const res = await apiFetch(`/api/messages?${params.toString()}`);
+        if (!res.ok) {
+            box.innerHTML = '<div style="color:var(--danger);text-align:center;margin:auto;">Impossible de charger la conversation.</div>';
+            return;
+        }
+        const msgs = await res.json();
 
-    if (!msgs.length) {
-        box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">Aucun message échangé avec <strong>${escapeHtml(AppState.activeChatThread.candidatNom)}</strong>.</div>`;
-        return;
+        if (!msgs.length) {
+            box.innerHTML = `<div style="color:var(--muted);text-align:center;margin:auto;">Aucun message échangé avec <strong>${escapeHtml(AppState.activeChatThread.candidatNom)}</strong>.</div>`;
+            return;
+        }
+
+        const candNorm = (AppState.activeChatThread.candidatNom || "").toLowerCase();
+
+        box.innerHTML = msgs.map(m => {
+            const isRh = (m.expediteur || "").toLowerCase() !== candNorm;
+            const dateFormatted = formatDateTimeFR(m.dateEntretienProposee);
+            const safeVisioUrl = sanitizeUrl(m.lienVisio);
+            const statutTxt = m.statutEntretien || "En attente de confirmation du candidat";
+            const statutLower = statutTxt.toLowerCase();
+
+            let statutStyle = "background:#fef3c7;color:#92400e;";
+            if (statutLower.includes("confirmé")) {
+                statutStyle = "background:#dcfce7;color:#166534;";
+            } else if (statutLower.includes("autre date")) {
+                statutStyle = "background:#fee2e2;color:#991b1b;";
+            }
+
+            const icsLink = m.id && m.dateEntretienProposee
+                ? `<a href="/api/messages/${encodeURIComponent(m.id)}/ics" class="badge" style="background:#e0f2fe;color:#0369a1;text-decoration:none;margin-left:6px;">📅 Ajouter au calendrier (.ics)</a>`
+                : "";
+
+            return `
+                <div class="msg-bubble ${isRh ? "msg-rh" : "msg-cand"}">
+                    <div style="font-size:0.75rem;font-weight:700;opacity:0.8;margin-bottom:4px;">${escapeHtml(m.expediteur)}</div>
+                    <div>${escapeHtml(m.contenu)}</div>
+                    ${m.estInvitationEntretien ? `
+                        <div class="invite-card">
+                            <div style="font-weight:700;margin-bottom:4px;">📅 Invitation d'entretien vidéo</div>
+                            <div>Créneau : <strong>${escapeHtml(dateFormatted)}</strong></div>
+                            ${safeVisioUrl
+                                ? `<div style="margin-top:2px;">Lien visio : <a href="${escapeHtml(safeVisioUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);text-decoration:underline;">${escapeHtml(m.lienVisio)}</a></div>`
+                                : (m.lienVisio ? `<div style="color:var(--primary);margin-top:2px;">Lien visio : ${escapeHtml(m.lienVisio)}</div>` : "")}
+                            <div style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                                <span class="badge" style="${statutStyle}">${escapeHtml(statutTxt)}</span>
+                                ${icsLink}
+                            </div>
+                        </div>` : ""}
+                    <div class="msg-time">${formatTime(m.horodatage)}</div>
+                </div>`;
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+    } catch {
+        box.innerHTML = '<div style="color:var(--danger);text-align:center;margin:auto;">Erreur réseau lors du chargement des messages.</div>';
     }
-
-    box.innerHTML = msgs.map(m => {
-        const isRh = m.expediteur !== AppState.activeChatThread.candidatNom;
-        const dateFormatted = m.dateEntretienProposee
-            ? new Date(m.dateEntretienProposee).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
-            : "";
-
-        return `
-            <div class="msg-bubble ${isRh ? "msg-rh" : "msg-cand"}">
-                <div style="font-size:0.75rem;font-weight:700;opacity:0.8;margin-bottom:4px;">${escapeHtml(m.expediteur)}</div>
-                <div>${escapeHtml(m.contenu)}</div>
-                ${m.estInvitationEntretien ? `
-                    <div class="invite-card">
-                        <div style="font-weight:700;margin-bottom:4px;">📅 Invitation d'entretien vidéo</div>
-                        <div>Créneau : <strong>${escapeHtml(dateFormatted)}</strong></div>
-                        ${m.lienVisio ? `<div style="color:var(--primary);margin-top:2px;">Lien visio : ${escapeHtml(m.lienVisio)}</div>` : ""}
-                        <div style="margin-top:6px;">
-                            <span class="badge" style="background:#fef3c7;color:#92400e;">${escapeHtml(m.statutEntretien || "En attente de confirmation du candidat")}</span>
-                        </div>
-                    </div>` : ""}
-                <div class="msg-time">${formatTime(m.horodatage)}</div>
-            </div>`;
-    }).join("");
-    box.scrollTop = box.scrollHeight;
 }
 
 async function sendChatMessage() {
@@ -185,19 +276,29 @@ async function sendChatMessage() {
     const text = input.value.trim();
     if (!text) return;
 
-    await apiFetch("/api/messages", {
-        method: "POST",
-        body: JSON.stringify({
-            offreStageId: AppState.activeChatThread.offreStageId,
-            expediteur: AppState.currentUser.nomComplet,
-            destinataire: AppState.activeChatThread.candidatNom,
-            contenu: text,
-            estInvitationEntretien: false
-        })
-    });
+    try {
+        const res = await apiFetch("/api/messages", {
+            method: "POST",
+            body: JSON.stringify({
+                offreStageId: AppState.activeChatThread.offreStageId,
+                expediteur: AppState.currentUser.nomComplet,
+                destinataire: AppState.activeChatThread.candidatNom,
+                contenu: text,
+                estInvitationEntretien: false
+            })
+        });
 
-    input.value = "";
-    await loadMessages();
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Impossible d'envoyer le message.", true);
+            return;
+        }
+
+        input.value = "";
+        await loadMessages();
+    } catch {
+        showToast("Erreur réseau lors de l'envoi du message.", true);
+    }
 }
 
 async function sendMeetingInvite() {
@@ -205,23 +306,51 @@ async function sendMeetingInvite() {
     const dateVal = document.getElementById("interview-date").value;
     const timeVal = document.getElementById("interview-time").value || "14:00";
     const isVideo = document.getElementById("interview-video").checked;
-    const combinedDate = dateVal ? new Date(`${dateVal}T${timeVal}:00`) : new Date(Date.now() + 86400000);
 
-    await apiFetch("/api/messages", {
-        method: "POST",
-        body: JSON.stringify({
-            offreStageId: AppState.activeChatThread.offreStageId,
-            expediteur: AppState.currentUser.nomComplet,
-            destinataire: AppState.activeChatThread.candidatNom,
-            contenu: isVideo
-                ? "Proposition d'un entretien vidéo avec lien généré automatiquement."
-                : "Proposition d'un créneau d'entretien.",
-            estInvitationEntretien: true,
-            dateEntretienProposee: combinedDate.toISOString(),
-            statutEntretien: "En attente de confirmation du candidat"
-        })
-    });
+    const parts = parseDateToIsoParts(dateVal);
+    if (!parts) {
+        showToast("Date invalide (format attendu : jj/mm/aaaa).", true);
+        return;
+    }
 
-    toggleMeetingWidget(false);
-    await loadMessages();
+    const time24 = parseTime24(timeVal);
+    if (!time24) {
+        showToast("Heure invalide (format 24h attendu : HH:mm).", true);
+        return;
+    }
+
+    const localDateTimeStr = `${parts.yyyy}-${parts.mm}-${parts.dd}T${time24}:00`;
+    const checkDate = new Date(localDateTimeStr);
+    if (Number.isNaN(checkDate.getTime()) || checkDate.getTime() < Date.now() - 60000) {
+        showToast("Veuillez choisir une date et une heure futures.", true);
+        return;
+    }
+
+    try {
+        const res = await apiFetch("/api/messages", {
+            method: "POST",
+            body: JSON.stringify({
+                offreStageId: AppState.activeChatThread.offreStageId,
+                expediteur: AppState.currentUser.nomComplet,
+                destinataire: AppState.activeChatThread.candidatNom,
+                contenu: isVideo
+                    ? "Proposition d'un entretien vidéo avec lien généré automatiquement."
+                    : "Proposition d'un créneau d'entretien.",
+                estInvitationEntretien: true,
+                dateEntretienProposee: localDateTimeStr,
+                statutEntretien: "En attente de confirmation du candidat"
+            })
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Impossible d'envoyer l'invitation.", true);
+            return;
+        }
+
+        toggleMeetingWidget(false);
+        await loadMessages();
+    } catch {
+        showToast("Erreur réseau lors de l'envoi de l'invitation.", true);
+    }
 }

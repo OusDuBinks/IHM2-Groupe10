@@ -9,33 +9,29 @@ namespace StageConnect.Mobile.ViewModels;
 public class ChatViewModel : BaseViewModel
 {
     private readonly ApiService _api;
-    private HubConnection? _hubConnection;
-    private string _nouveauMessage = string.Empty;
-    private string _recruteurSelectionne = "Valérie Perrin (RH - Sopra Steria)";
-    private List<MessageDto> _tousLesMessages = new();
+    private readonly SemaphoreSlim _signalRLock = new(1, 1);
     private readonly HashSet<int> _entretiensEnCours = new();
 
+    private HubConnection? _hubConnection;
+    private int? _connectedUserId;
+    private ConversationDto? _conversationActive;
+    private string _nouveauMessage = string.Empty;
+
     private string NomEtudiant =>
-        ApiService.UtilisateurConnecte?.NomComplet ?? "Étudiant";
+        ApiService.UtilisateurConnecte?.NomComplet ?? string.Empty;
 
-    public ObservableCollection<string> Recruteurs { get; } = new()
-    {
-        "Valérie Perrin (RH - Sopra Steria)",
-        "Marc Lefèvre (Tech Lead - Capgemini)",
-        "Claire Moreau (Talent - STMicroelectronics)"
-    };
+    public ObservableCollection<ConversationDto> Conversations { get; } = new();
+    public ObservableCollection<MessageDto> Messages { get; } = new();
 
-    public string RecruteurSelectionne
+    public ConversationDto? ConversationActive
     {
-        get => _recruteurSelectionne;
+        get => _conversationActive;
         set
         {
-            if (SetProperty(ref _recruteurSelectionne, value))
-                FiltrerConversation();
+            if (SetProperty(ref _conversationActive, value))
+                _ = ChargerMessagesAsync();
         }
     }
-
-    public ObservableCollection<MessageDto> Messages { get; } = new();
 
     public string NouveauMessage
     {
@@ -52,77 +48,48 @@ public class ChatViewModel : BaseViewModel
     {
         _api = api;
         EnvoyerMessageCommand = new Command(async () => await EnvoyerMessageAsync());
-        ChargerMessagesCommand = new Command(async () => await ChargerMessagesAsync());
+        ChargerMessagesCommand = new Command(async () => await InitialiserChatAsync());
         AccepterEntretienCommand = new Command<MessageDto>(async m => await RepondreEntretienAsync(m, true));
         RefuserEntretienCommand = new Command<MessageDto>(async m => await RepondreEntretienAsync(m, false));
+        ApiService.SessionDeconnectee += OnSessionDeconnectee;
     }
 
     public Task InitialiserAsync() => InitialiserChatAsync();
 
     public async Task InitialiserChatAsync()
     {
-        await ChargerMessagesAsync();
-
-        if (_hubConnection != null && _hubConnection.State == HubConnectionState.Connected)
+        var user = ApiService.UtilisateurConnecte;
+        if (user == null)
+        {
+            ReinitialiserEtat();
             return;
-
-        try
-        {
-            _hubConnection = new HubConnectionBuilder()
-                .WithUrl($"{ApiService.ActiveBaseUrl}/chathub")
-                .WithAutomaticReconnect()
-                .Build();
-
-            _hubConnection.On<MessageDto>("RecevoirMessage", msg =>
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    if (!AppartientALUtilisateurConnecte(msg))
-                        return;
-
-                    NormaliserStatutEntretien(msg);
-                    _tousLesMessages.Add(msg);
-                    AjouterRecruteurSiInconnu(msg);
-
-                    if (EstDansConversationActive(msg))
-                        Messages.Add(msg);
-                });
-            });
-
-            _hubConnection.On<int, string>("MiseAJourEntretien", (id, statut) =>
-            {
-                MainThread.BeginInvokeOnMainThread(() => AppliquerStatutEntretien(id, statut));
-            });
-
-            await _hubConnection.StartAsync();
         }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Chat temps réel hors ligne : {ex.Message}";
-        }
-    }
 
-    private async Task ChargerMessagesAsync()
-    {
         try
         {
             IsBusy = true;
             StatusMessage = string.Empty;
 
-            var bruts = await _api.GetMessagesAsync(NomEtudiant);
-            _tousLesMessages = bruts.Where(AppartientALUtilisateurConnecte).ToList();
+            var offrePrecedenteId = _conversationActive?.OffreStageId;
+            var convs = await _api.GetConversationsAsync(user.EtudiantId);
 
-            foreach (var msg in _tousLesMessages)
+            MainThread.BeginInvokeOnMainThread(() =>
             {
-                NormaliserStatutEntretien(msg);
-                AjouterRecruteurSiInconnu(msg);
-            }
+                Conversations.Clear();
+                foreach (var c in convs)
+                    Conversations.Add(c);
 
-            FiltrerConversation();
+                _conversationActive = convs.FirstOrDefault(c => c.OffreStageId == offrePrecedenteId)
+                                      ?? convs.FirstOrDefault();
+                OnPropertyChanged(nameof(ConversationActive));
+            });
+
+            await ChargerMessagesAsync();
+            await InitialiserSignalRAsync(user);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Erreur de chargement des messages : {ex.Message}";
+            StatusMessage = $"Erreur de chargement des conversations : {ex.Message}";
         }
         finally
         {
@@ -130,138 +97,321 @@ public class ChatViewModel : BaseViewModel
         }
     }
 
-    private bool AppartientALUtilisateurConnecte(MessageDto msg)
+    private async Task ChargerConversationsSeulementAsync()
     {
-        return msg.Expediteur.Equals(NomEtudiant, StringComparison.OrdinalIgnoreCase)
-            || msg.Destinataire.Equals(NomEtudiant, StringComparison.OrdinalIgnoreCase);
+        var user = ApiService.UtilisateurConnecte;
+        if (user == null) return;
+
+        try
+        {
+            var convs = await _api.GetConversationsAsync(user.EtudiantId);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                var offreActiveId = _conversationActive?.OffreStageId;
+                Conversations.Clear();
+                foreach (var c in convs)
+                    Conversations.Add(c);
+
+                var nouvelleSelection = convs.FirstOrDefault(c => c.OffreStageId == offreActiveId)
+                                        ?? convs.FirstOrDefault();
+
+                if (nouvelleSelection?.OffreStageId != offreActiveId)
+                    ConversationActive = nouvelleSelection;
+                else
+                {
+                    _conversationActive = nouvelleSelection;
+                    OnPropertyChanged(nameof(ConversationActive));
+                }
+            });
+        }
+        catch
+        {
+            // Ignore les erreurs silencieuses de rafraîchissement
+        }
+    }
+
+    private async Task ChargerMessagesAsync()
+    {
+        var user = ApiService.UtilisateurConnecte;
+        var conv = _conversationActive;
+
+        if (user == null || conv == null)
+        {
+            MainThread.BeginInvokeOnMainThread(() => Messages.Clear());
+            return;
+        }
+
+        try
+        {
+            var offreAttendueId = conv.OffreStageId;
+            var bruts = await _api.GetMessagesConversationAsync(offreAttendueId, user.NomComplet);
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (_conversationActive?.OffreStageId != offreAttendueId)
+                    return;
+
+                Messages.Clear();
+                foreach (var msg in bruts)
+                {
+                    NormaliserStatutEntretien(msg);
+                    Messages.Add(msg);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Erreur de chargement des messages : {ex.Message}";
+        }
+    }
+
+    private async Task InitialiserSignalRAsync(LoginResponseDto user)
+    {
+        await _signalRLock.WaitAsync();
+        try
+        {
+            if (_hubConnection != null &&
+                _connectedUserId == user.EtudiantId &&
+                _hubConnection.State is HubConnectionState.Connected or HubConnectionState.Connecting or HubConnectionState.Reconnecting)
+            {
+                return;
+            }
+
+            await ArreterSignalRSansVerrouAsync();
+
+            var baseUrl = await _api.GetBaseUrlAsync();
+            var conn = new HubConnectionBuilder()
+                .WithUrl($"{baseUrl}/chathub")
+                .WithAutomaticReconnect()
+                .Build();
+
+            conn.On<MessageDto>("RecevoirMessage", msg =>
+            {
+                var actif = ApiService.UtilisateurConnecte;
+                if (actif == null || !AppartientALUtilisateur(msg, actif.NomComplet))
+                    return;
+
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    NormaliserStatutEntretien(msg);
+
+                    if (msg.OffreStageId.HasValue && !Conversations.Any(c => c.OffreStageId == msg.OffreStageId.Value))
+                        _ = ChargerConversationsSeulementAsync();
+
+                    var conv = _conversationActive;
+                    if (conv == null || msg.OffreStageId != conv.OffreStageId)
+                        return;
+
+                    if (!Messages.Any(m => m.Id > 0 && m.Id == msg.Id))
+                        Messages.Add(msg);
+                });
+            });
+
+            conn.On<int, string>("MiseAJourEntretien", (id, statut) =>
+            {
+                MainThread.BeginInvokeOnMainThread(() => AppliquerStatutEntretien(id, statut));
+            });
+
+            _hubConnection = conn;
+            _connectedUserId = user.EtudiantId;
+
+            await conn.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Chat temps réel hors ligne : {ex.Message}";
+        }
+        finally
+        {
+            _signalRLock.Release();
+        }
+    }
+
+    public async Task ArreterSignalRAsync()
+    {
+        await _signalRLock.WaitAsync();
+        try
+        {
+            await ArreterSignalRSansVerrouAsync();
+        }
+        finally
+        {
+            _signalRLock.Release();
+        }
+    }
+
+    private async Task ArreterSignalRSansVerrouAsync()
+    {
+        var conn = _hubConnection;
+        _hubConnection = null;
+        _connectedUserId = null;
+
+        if (conn == null) return;
+
+        conn.Remove("RecevoirMessage");
+        conn.Remove("MiseAJourEntretien");
+
+        try
+        {
+            await conn.StopAsync();
+        }
+        catch { }
+        finally
+        {
+            await conn.DisposeAsync();
+        }
+    }
+
+    private void OnSessionDeconnectee()
+    {
+        ReinitialiserEtat();
+        _ = ArreterSignalRAsync();
+    }
+
+    private void ReinitialiserEtat()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            Conversations.Clear();
+            Messages.Clear();
+            _conversationActive = null;
+            OnPropertyChanged(nameof(ConversationActive));
+            NouveauMessage = string.Empty;
+            StatusMessage = string.Empty;
+        });
+    }
+
+    private static bool AppartientALUtilisateur(MessageDto msg, string nomEtudiant)
+    {
+        return msg.Expediteur.Equals(nomEtudiant, StringComparison.OrdinalIgnoreCase)
+            || msg.Destinataire.Equals(nomEtudiant, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void NormaliserStatutEntretien(MessageDto msg)
     {
-        if (msg.EstInvitationEntretien && string.IsNullOrWhiteSpace(msg.StatutEntretien))
+        if (msg.EstInvitationEntretien &&
+            (string.IsNullOrWhiteSpace(msg.StatutEntretien)
+             || msg.StatutEntretien.StartsWith("En attente", StringComparison.OrdinalIgnoreCase)))
+        {
             msg.StatutEntretien = "En attente";
+        }
     }
 
     private static bool EstDejaTraite(MessageDto msg)
     {
         return !string.IsNullOrWhiteSpace(msg.StatutEntretien)
-            && !msg.StatutEntretien.Equals("En attente", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private void AjouterRecruteurSiInconnu(MessageDto msg)
-    {
-        if (!AppartientALUtilisateurConnecte(msg))
-            return;
-
-        var recruteur = msg.Expediteur.Equals(NomEtudiant, StringComparison.OrdinalIgnoreCase)
-            ? msg.Destinataire
-            : msg.Expediteur;
-
-        if (!string.IsNullOrWhiteSpace(recruteur)
-            && !recruteur.Equals(NomEtudiant, StringComparison.OrdinalIgnoreCase)
-            && !Recruteurs.Contains(recruteur))
-        {
-            Recruteurs.Add(recruteur);
-        }
-    }
-
-    private bool EstDansConversationActive(MessageDto msg)
-    {
-        if (!AppartientALUtilisateurConnecte(msg) || string.IsNullOrWhiteSpace(RecruteurSelectionne))
-            return false;
-
-        return msg.Expediteur.Equals(RecruteurSelectionne, StringComparison.OrdinalIgnoreCase)
-            || msg.Destinataire.Equals(RecruteurSelectionne, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private void FiltrerConversation()
-    {
-        Messages.Clear();
-        foreach (var m in _tousLesMessages.Where(EstDansConversationActive))
-            Messages.Add(m);
+            && !msg.StatutEntretien.StartsWith("En attente", StringComparison.OrdinalIgnoreCase);
     }
 
     private void AppliquerStatutEntretien(int messageId, string statut)
     {
-        var global = _tousLesMessages.FirstOrDefault(m => m.Id == messageId);
         var existant = Messages.FirstOrDefault(m => m.Id == messageId);
-        var source = existant ?? global;
-        if (source == null) return;
+        if (existant == null) return;
 
         var copieMiseAJour = new MessageDto
         {
-            Id = source.Id,
-            Expediteur = source.Expediteur,
-            Destinataire = source.Destinataire,
-            Contenu = source.Contenu,
-            Horodatage = source.Horodatage,
-            EstInvitationEntretien = source.EstInvitationEntretien,
-            DateEntretienProposee = source.DateEntretienProposee,
+            Id = existant.Id,
+            OffreStageId = existant.OffreStageId,
+            Expediteur = existant.Expediteur,
+            Destinataire = existant.Destinataire,
+            Contenu = existant.Contenu,
+            Horodatage = existant.Horodatage,
+            EstInvitationEntretien = existant.EstInvitationEntretien,
+            DateEntretienProposee = existant.DateEntretienProposee,
+            LienVisio = existant.LienVisio,
             StatutEntretien = statut
         };
 
-        if (global != null)
-        {
-            var gIdx = _tousLesMessages.IndexOf(global);
-            if (gIdx >= 0) _tousLesMessages[gIdx] = copieMiseAJour;
-        }
-
-        if (existant != null)
-        {
-            var idx = Messages.IndexOf(existant);
-            if (idx >= 0) Messages[idx] = copieMiseAJour;
-        }
+        var idx = Messages.IndexOf(existant);
+        if (idx >= 0) Messages[idx] = copieMiseAJour;
     }
 
     private async Task EnvoyerMessageAsync()
     {
-        if (string.IsNullOrWhiteSpace(NouveauMessage) || string.IsNullOrWhiteSpace(RecruteurSelectionne))
+        var conv = _conversationActive;
+        if (string.IsNullOrWhiteSpace(NomEtudiant) || conv == null || string.IsNullOrWhiteSpace(NouveauMessage))
             return;
 
         var texte = NouveauMessage.Trim();
         NouveauMessage = string.Empty;
+        StatusMessage = string.Empty;
 
         try
         {
-            await _api.EnvoyerMessageAsync(new MessageDto
+            var envoye = await _api.EnvoyerMessageAsync(new MessageDto
             {
+                OffreStageId = conv.OffreStageId,
                 Expediteur = NomEtudiant,
-                Destinataire = RecruteurSelectionne,
+                Destinataire = conv.RecruteurNom,
                 Contenu = texte,
-                Horodatage = DateTime.Now,
+                Horodatage = DateTime.UtcNow,
                 EstInvitationEntretien = false
             });
+
+            if (envoye != null)
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (_conversationActive?.OffreStageId == conv.OffreStageId &&
+                        !Messages.Any(m => m.Id > 0 && m.Id == envoye.Id))
+                    {
+                        Messages.Add(envoye);
+                    }
+                });
+            }
         }
         catch (Exception ex)
         {
+            NouveauMessage = texte;
             StatusMessage = $"Échec de l'envoi : {ex.Message}";
         }
     }
 
     private async Task RepondreEntretienAsync(MessageDto? msg, bool accepte)
     {
+        var conv = _conversationActive;
         if (msg == null || EstDejaTraite(msg) || !_entretiensEnCours.Add(msg.Id))
+            return;
+
+        var offreId = msg.OffreStageId ?? conv?.OffreStageId;
+        var destinataire = conv?.RecruteurNom ?? msg.Expediteur;
+        if (!offreId.HasValue || offreId.Value <= 0)
             return;
 
         try
         {
             var statutApi = await _api.RepondreEntretienAsync(msg.Id, accepte);
-            var statutFinal = accepte
-                ? (string.IsNullOrWhiteSpace(statutApi) || statutApi.StartsWith("Erreur") ? "Accepté" : statutApi)
-                : "Refusé";
-
-            AppliquerStatutEntretien(msg.Id, statutFinal);
-
-            await _api.EnvoyerMessageAsync(new MessageDto
+            if (statutApi.StartsWith("Erreur", StringComparison.OrdinalIgnoreCase))
             {
+                StatusMessage = statutApi;
+                return;
+            }
+
+            AppliquerStatutEntretien(msg.Id, statutApi);
+
+            var confirmation = await _api.EnvoyerMessageAsync(new MessageDto
+            {
+                OffreStageId = offreId.Value,
                 Expediteur = NomEtudiant,
-                Destinataire = RecruteurSelectionne,
+                Destinataire = destinataire,
                 Contenu = accepte
                     ? $"✅ J'accepte la proposition d'entretien visio ({msg.DateEntretienProposee:dd/MM à HH:mm})."
                     : $"❌ Je ne suis malheureusement pas disponible sur ce créneau ({msg.DateEntretienProposee:dd/MM à HH:mm}).",
-                Horodatage = DateTime.Now,
+                Horodatage = DateTime.UtcNow,
                 EstInvitationEntretien = false
             });
+
+            if (confirmation != null)
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (_conversationActive?.OffreStageId == offreId.Value &&
+                        !Messages.Any(m => m.Id > 0 && m.Id == confirmation.Id))
+                    {
+                        Messages.Add(confirmation);
+                    }
+                });
+            }
         }
         catch (Exception ex)
         {

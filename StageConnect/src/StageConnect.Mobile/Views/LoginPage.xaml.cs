@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using StageConnect.Mobile.Services;
 using StageConnect.Shared.Dtos;
 
@@ -21,6 +22,7 @@ public partial class LoginPage : ContentPage
         ErrorLabel.IsVisible = false;
 
         RegisterFieldsLayout.IsVisible = _modeInscription;
+        PasswordRulesBorder.IsVisible = _modeInscription;
         FormTitleLabel.Text = _modeInscription ? "Créer un compte étudiant" : "Connexion étudiant";
         SubmitButton.Text = _modeInscription ? "Créer mon compte →" : "Se connecter →";
         ToggleModeButton.Text = _modeInscription
@@ -31,12 +33,42 @@ public partial class LoginPage : ContentPage
         {
             EmailEntry.Text = string.Empty;
             PasswordEntry.Text = string.Empty;
+            MettreAJourReglesMotDePasse(string.Empty);
         }
         else
         {
             EmailEntry.Text = "thomas.dubois@etu.univ-grenoble-alpes.fr";
         }
     }
+
+    private void OnPasswordTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_modeInscription)
+            MettreAJourReglesMotDePasse(e.NewTextValue);
+    }
+
+    private void MettreAJourReglesMotDePasse(string? password)
+    {
+        var pwd = password ?? string.Empty;
+        MajRegle(RuleLenLabel, pwd.Length >= 8, "8 caractères minimum");
+        MajRegle(RuleUpperLabel, Regex.IsMatch(pwd, "[A-Z]"), "1 majuscule (A-Z)");
+        MajRegle(RuleLowerLabel, Regex.IsMatch(pwd, "[a-z]"), "1 minuscule (a-z)");
+        MajRegle(RuleNumLabel, Regex.IsMatch(pwd, "[0-9]"), "1 chiffre (0-9)");
+        MajRegle(RuleSpecLabel, Regex.IsMatch(pwd, @"[^a-zA-Z0-9]"), "1 caractère spécial (!, @, #, ?...)");
+    }
+
+    private static void MajRegle(Label label, bool valide, string texte)
+    {
+        label.Text = $"{(valide ? "✓" : "○")} {texte}";
+        label.TextColor = Color.FromArgb(valide ? "#059669" : "#64748B");
+    }
+
+    private static bool EstMotDePasseValide(string pwd) =>
+        pwd.Length >= 8
+        && Regex.IsMatch(pwd, "[A-Z]")
+        && Regex.IsMatch(pwd, "[a-z]")
+        && Regex.IsMatch(pwd, "[0-9]")
+        && Regex.IsMatch(pwd, @"[^a-zA-Z0-9]");
 
     private async void OnSubmitClicked(object sender, EventArgs e)
     {
@@ -54,9 +86,15 @@ public partial class LoginPage : ContentPage
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+            if (_modeInscription && !EstMotDePasseValide(password))
             {
-                AfficherErreur("Le mot de passe doit contenir au moins 6 caractères.");
+                AfficherErreur("Le mot de passe ne respecte pas tous les critères de sécurité.");
+                return;
+            }
+
+            if (!_modeInscription && string.IsNullOrWhiteSpace(password))
+            {
+                AfficherErreur("Veuillez saisir votre mot de passe.");
                 return;
             }
 
@@ -71,13 +109,16 @@ public partial class LoginPage : ContentPage
                     return;
                 }
 
+                var diplome = DiplomeEntry.Text?.Trim();
+                var etablissement = EtablissementEntry.Text?.Trim();
+
                 profil = await _api.InscriptionAsync(new RegisterRequestDto
                 {
                     NomComplet = nom,
                     Email = email,
                     Password = password,
-                    Diplome = DiplomeEntry.Text?.Trim() ?? "Master Informatique",
-                    Etablissement = EtablissementEntry.Text?.Trim() ?? "UGA"
+                    Diplome = string.IsNullOrWhiteSpace(diplome) ? "Master Informatique" : diplome,
+                    Etablissement = string.IsNullOrWhiteSpace(etablissement) ? "UGA" : etablissement
                 });
             }
             else

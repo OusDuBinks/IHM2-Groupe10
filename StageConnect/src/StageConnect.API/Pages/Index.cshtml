@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StageConnect RH — Portail Recruteur</title>
-    <link rel="stylesheet" href="/css/recruiter.css" />
+    <link rel="stylesheet" href="/css/recruiter.css?v=20261222" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 </head>
 <body>
@@ -22,16 +22,17 @@
                 </div>
             </div>
             <div class="nav-group">
-                <button id="nav-offres" class="nav-btn active" onclick="switchTab('offres')">
+                <button type="button" id="nav-offres" class="nav-btn active" onclick="switchTab('offres')">
                     <span>💼 Mes Offres</span>
                     <span class="nav-pill" id="badge-nb-offres">0</span>
                 </button>
-                <button id="nav-kanban" class="nav-btn" onclick="switchTab('kanban')">
+                <button type="button" id="nav-kanban" class="nav-btn" onclick="switchTab('kanban')">
                     <span>📋 Suivi des offres</span>
                     <span class="nav-pill" id="badge-nb-cands">0</span>
                 </button>
-                <button id="nav-chat" class="nav-btn" onclick="switchTab('chat')">
+                <button type="button" id="nav-chat" class="nav-btn" onclick="switchTab('chat')">
                     <span>💬 Messagerie</span>
+                    <span class="nav-pill" id="badge-unread-chat" style="display:none;background:var(--danger);color:#fff;">0</span>
                 </button>
             </div>
         </div>
@@ -43,19 +44,19 @@
                     <div id="user-company" style="font-size:0.75rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
                 </div>
             </div>
-            <button type="button" onclick="logout()" title="Se déconnecter" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">⎋</button>
+            <button type="button" onclick="logout()" title="Se déconnecter" aria-label="Se déconnecter" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;">⎋</button>
         </div>
     </aside>
 
     <main>
-        <div id="toast" class="toast"></div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
         <div class="topbar">
             <div>
                 <h1 id="page-title">Mes Offres de Stage</h1>
                 <p id="page-subtitle">Gérez vos offres actives et suivez les candidatures reçues</p>
             </div>
-            <button class="btn btn-primary" onclick="openStepper()">+ Créer une offre</button>
+            <button type="button" class="btn btn-primary" onclick="openStepper()">+ Créer une offre</button>
         </div>
 
         <div class="kpi-grid">
@@ -72,11 +73,11 @@
 
     @await Html.PartialAsync("Partials/_Modals")
 
-    <script src="/js/state.js"></script>
-    <script src="/js/auth.js"></script>
-    <script src="/js/offres.js"></script>
-    <script src="/js/kanban.js"></script>
-    <script src="/js/chat.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="/js/state.js?v=20261222"></script>
+    <script src="/js/auth.js?v=20261222"></script>
+    <script src="/js/offres.js?v=20261222"></script>
+    <script src="/js/kanban.js?v=20261222"></script>
+    <script src="/js/chat.js?v=20261222"></script>
+    <script src="/js/app.js?v=20261222"></script>
 </body>
 </html>

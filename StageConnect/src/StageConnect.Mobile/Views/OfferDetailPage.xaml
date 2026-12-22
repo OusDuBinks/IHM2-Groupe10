@@ -27,10 +27,10 @@
                            FontSize="13" TextColor="{StaticResource TextSecondary}" />
                     <Editor x:Name="MessageEditor" Placeholder="Ajouter un message personnalisé (optionnel)..."
                             HeightRequest="90" TextColor="{StaticResource TextPrimary}" />
-                    <Button Text="⚡ Envoyer ma candidature 1-Clic" HeightRequest="48" CornerRadius="12"
+                    <Button x:Name="PostulerButton" Text="⚡ Envoyer ma candidature 1-Clic" HeightRequest="48" CornerRadius="12"
                             BackgroundColor="{StaticResource Primary}" TextColor="White"
                             FontAttributes="Bold" Clicked="OnPostulerClicked" />
-                    <Label x:Name="StatusLabel" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Success}" />
+                    <Label x:Name="StatusLabel" IsVisible="False" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Success}" />
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>

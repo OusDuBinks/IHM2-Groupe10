@@ -6,24 +6,50 @@
              Title="Chat RH"
              BackgroundColor="#F8FAFC">
 
-    <Grid RowDefinitions="Auto,*,Auto" Padding="12" RowSpacing="10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="12" RowSpacing="10">
 
-        <!-- Sélecteur multi-recruteurs -->
-        <Border Grid.Row="0" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="12,6">
+        <!-- Sélecteur dynamique de conversation (Offre + Recruteur) -->
+        <Border Grid.Row="0" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="12,8">
             <VerticalStackLayout Spacing="4">
                 <Label Text="Conversation avec le recruteur :" FontSize="12" TextColor="#64748B" />
-                <Picker ItemsSource="{Binding Recruteurs}"
-                        SelectedItem="{Binding RecruteurSelectionne}"
+                <Picker ItemsSource="{Binding Conversations}"
+                        ItemDisplayBinding="{Binding TitreAffiche}"
+                        SelectedItem="{Binding ConversationActive}"
                         TextColor="#0F172A"
                         FontAttributes="Bold" />
+                <Label Text="{Binding ConversationActive.OffreTitre, StringFormat='Offre : {0}'}"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       TextColor="#4F46E5"
+                       IsVisible="True">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding ConversationActive}" Value="{x:Null}">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
             </VerticalStackLayout>
         </Border>
 
-        <!-- Liste des messages de la conversation active -->
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Messages}">
+        <!-- Affichage des erreurs éventuelles -->
+        <Label Grid.Row="1"
+               Text="{Binding StatusMessage}"
+               TextColor="#DC2626"
+               FontSize="12"
+               FontAttributes="Bold"
+               IsVisible="True">
+            <Label.Triggers>
+                <DataTrigger TargetType="Label" Binding="{Binding StatusMessage}" Value="">
+                    <Setter Property="IsVisible" Value="False" />
+                </DataTrigger>
+            </Label.Triggers>
+        </Label>
+
+        <!-- Liste des messages -->
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Messages}">
             <CollectionView.EmptyView>
                 <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24">
-                    <Label Text="Aucun message dans cette conversation."
+                    <Label Text="Aucun message dans cette conversation. Postulez à une offre pour démarrer un échange."
                            TextColor="#64748B"
                            FontSize="14"
                            HorizontalTextAlignment="Center" />
@@ -59,7 +85,20 @@
                                            FontAttributes="Bold"
                                            TextColor="#3730A3" />
 
-                                    <!-- Boutons visibles UNIQUEMENT si StatutEntretien == "En attente" -->
+                                    <Label Text="{Binding LienVisio, StringFormat='🔗 Lien : {0}'}"
+                                           FontSize="12"
+                                           TextColor="#2563EB"
+                                           IsVisible="True">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding LienVisio}" Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding LienVisio}" Value="">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+
                                     <HorizontalStackLayout Spacing="10" IsVisible="False">
                                         <HorizontalStackLayout.Triggers>
                                             <DataTrigger TargetType="HorizontalStackLayout" Binding="{Binding StatutEntretien}" Value="En attente">
@@ -85,7 +124,6 @@
                                                 CommandParameter="{Binding .}" />
                                     </HorizontalStackLayout>
 
-                                    <!-- Badge affiché dès que l'invitation n'est plus "En attente" -->
                                     <Label IsVisible="True"
                                            Text="{Binding StatutEntretien, StringFormat='Statut : {0}'}"
                                            TextColor="#059669"
@@ -95,6 +133,9 @@
                                                 <Setter Property="IsVisible" Value="False" />
                                             </DataTrigger>
                                             <DataTrigger TargetType="Label" Binding="{Binding StatutEntretien}" Value="Refusé">
+                                                <Setter Property="TextColor" Value="#DC2626" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Label" Binding="{Binding StatutEntretien}" Value="Autre date demandée par le candidat.">
                                                 <Setter Property="TextColor" Value="#DC2626" />
                                             </DataTrigger>
                                         </Label.Triggers>
@@ -108,10 +149,11 @@
         </CollectionView>
 
         <!-- Barre d'envoi -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <Entry Grid.Column="0"
                    Placeholder="Écrire au recruteur..."
                    Text="{Binding NouveauMessage}"
+                   ReturnCommand="{Binding EnvoyerMessageCommand}"
                    BackgroundColor="White"
                    TextColor="#0F172A" />
             <Button Grid.Column="1"

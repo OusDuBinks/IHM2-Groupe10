@@ -5,7 +5,7 @@ public class OffreStageDto
     public int Id { get; set; }
     public string Titre { get; set; } = string.Empty;
     public string Entreprise { get; set; } = string.Empty;
-    public string TypeContrat { get; set; } = "Stage de fin d'etudes";
+    public string TypeContrat { get; set; } = "Stage de fin d'études";
     public string Localisation { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int DureeMois { get; set; } = 6;
@@ -39,6 +39,8 @@ public class CandidatureDto
     public int CandidatId { get; set; }
     public string CandidatNom { get; set; } = string.Empty;
     public string CandidatCvFileName { get; set; } = string.Empty;
+    public bool CvDisponible { get; set; }
+    public int? ScoreMatching { get; set; }
     public List<string> CandidatBadges { get; set; } = new();
     public string MessageAccompagnement { get; set; } = string.Empty;
     public string StatutKanban { get; set; } = "Nouvelles";

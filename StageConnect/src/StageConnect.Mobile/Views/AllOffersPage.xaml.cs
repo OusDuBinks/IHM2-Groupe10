@@ -18,8 +18,15 @@ public partial class AllOffersPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _toutesLesOffres = await _api.GetOffresAsync();
-        OffersCollectionView.ItemsSource = _toutesLesOffres;
+        try
+        {
+            _toutesLesOffres = await _api.GetOffresAsync();
+            OffersCollectionView.ItemsSource = _toutesLesOffres;
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erreur", $"Impossible de charger les offres : {ex.Message}", "OK");
+        }
     }
 
     private void OnSearchTextChanged(object sender, TextChangedEventArgs e)

@@ -32,9 +32,11 @@ function removeBadge(badge) {
 function filterBadgeSuggestions() {
     const val = document.getElementById("badge-autocomplete-input").value.trim().toLowerCase();
     const box = document.getElementById("badge-suggestions");
-    const matches = AVAILABLE_BADGES.filter(b =>
-        !AppState.selectedBadges.includes(b) && (!val || b.toLowerCase().includes(val))
-    );
+    const selectedLower = new Set(AppState.selectedBadges.map(b => b.toLowerCase()));
+    const matches = AVAILABLE_BADGES
+        .filter(b => !selectedLower.has(b.toLowerCase()) && (!val || b.toLowerCase().includes(val)))
+        .slice(0, 15);
+
     if (!matches.length) { box.style.display = "none"; return; }
     box.innerHTML = matches.map(m => `
         <div class="autocomplete-item" onclick="addBadge(${escapeHtml(JSON.stringify(m))})">
@@ -88,7 +90,7 @@ function renderOffres() {
                         <span>⏳ ${o.dureeMois} mois</span>
                         <span>💶 <strong>${o.gratification} €/mois</strong></span>
                     </div>
-                    <div class="offre-desc">${escapeHtml(o.description)}</div>
+                    <div class="offre-desc" style="white-space:pre-line;">${escapeHtml(o.description)}</div>
                     <div style="margin-top:10px;">
                         ${(o.badgesCompetences || []).map(b => `<span class="badge">${escapeHtml(b)}</span>`).join("")}
                     </div>
@@ -130,7 +132,7 @@ function openEditOffre(offreId) {
     document.getElementById("offre-lieu").value = offre.localisation || "";
     document.getElementById("offre-wysiwyg").innerText = offre.description || "";
     document.getElementById("offre-duree").value = offre.dureeMois || 6;
-    document.getElementById("offre-gratification").value = offre.gratification || 1200;
+    document.getElementById("offre-gratification").value = offre.gratification ?? 1200;
     document.getElementById("offre-teletravail").checked = !!offre.teletravailAutorise;
     AppState.selectedBadges = [...(offre.badgesCompetences || [])];
 
@@ -166,13 +168,16 @@ function openMobilePreview() {
     const duree = document.getElementById("offre-duree").value || 6;
     const gratif = document.getElementById("offre-gratification").value || 1200;
     const dateDebut = document.getElementById("offre-date-debut").value;
+    const dateFr = formatDateFR(dateDebut);
     const remote = document.getElementById("offre-teletravail").checked;
 
     document.getElementById("prev-contrat").innerText = typeContrat;
     document.getElementById("prev-remote").style.display = remote ? "inline-flex" : "none";
     document.getElementById("prev-titre").innerText = titre || "Titre de l'offre";
-    document.getElementById("prev-meta").innerText = `📍 ${lieu || "À définir"} • ⏳ ${duree} mois • 💶 ${gratif} €/mois` + (dateDebut ? ` • Début ${dateDebut}` : "");
-    document.getElementById("prev-desc").innerText = descText || "Aucune description saisie.";
+    document.getElementById("prev-meta").innerText = `📍 ${lieu || "À définir"} • ⏳ ${duree} mois • 💶 ${gratif} €/mois` + (dateFr ? ` • Début ${dateFr}` : "");
+    const prevDesc = document.getElementById("prev-desc");
+    prevDesc.style.whiteSpace = "pre-line";
+    prevDesc.innerText = descText || "Aucune description saisie.";
     document.getElementById("prev-badges").innerHTML = AppState.selectedBadges.map(b => `<span class="badge">${escapeHtml(b)}</span>`).join("");
 
     document.getElementById("preview-modal").style.display = "flex";
@@ -189,6 +194,18 @@ async function confirmPublishOffre() {
         return;
     }
 
+    const dureeMois = parseInt(document.getElementById("offre-duree").value || "6", 10);
+    const gratification = parseFloat(document.getElementById("offre-gratification").value || "0");
+
+    if (Number.isNaN(dureeMois) || dureeMois <= 0) {
+        showToast("La durée du stage doit être supérieure à 0 mois.", true);
+        return;
+    }
+    if (Number.isNaN(gratification) || gratification < 0) {
+        showToast("La gratification ne peut pas être négative.", true);
+        return;
+    }
+
     const payload = {
         id: AppState.editingOffreId || 0,
         titre,
@@ -197,8 +214,8 @@ async function confirmPublishOffre() {
         typeContrat: document.getElementById("offre-type").value,
         localisation: document.getElementById("offre-lieu").value.trim(),
         description: document.getElementById("offre-wysiwyg").innerText.trim(),
-        dureeMois: parseInt(document.getElementById("offre-duree").value || 6, 10),
-        gratification: parseFloat(document.getElementById("offre-gratification").value || 1200),
+        dureeMois,
+        gratification,
         teletravailAutorise: document.getElementById("offre-teletravail").checked,
         statut: "Active",
         badgesCompetences: [...AppState.selectedBadges]
@@ -206,24 +223,29 @@ async function confirmPublishOffre() {
 
     const isEdit = AppState.editingOffreId !== null;
     const url = isEdit ? `/api/stages/${AppState.editingOffreId}` : "/api/stages";
-    const res = await apiFetch(url, {
-        method: isEdit ? "PUT" : "POST",
-        body: JSON.stringify(payload)
-    });
 
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.message || "Erreur lors de l'enregistrement de l'offre.", true);
-        return;
+    try {
+        const res = await apiFetch(url, {
+            method: isEdit ? "PUT" : "POST",
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Erreur lors de l'enregistrement de l'offre.", true);
+            return;
+        }
+
+        closePreview();
+        closeStepper();
+        AppState.editingOffreId = null;
+
+        showToast(isEdit ? "Offre mise à jour avec succès !" : "Offre publiée avec succès !");
+        await loadAllData();
+        switchTab("offres");
+    } catch {
+        showToast("Erreur réseau lors de l'enregistrement de l'offre.", true);
     }
-
-    closePreview();
-    closeStepper();
-    AppState.editingOffreId = null;
-
-    showToast(isEdit ? "Offre mise à jour avec succès !" : "Offre publiée avec succès !");
-    await loadAllData();
-    switchTab("offres");
 }
 
 function openDeleteOffre(offreId) {
@@ -253,14 +275,18 @@ function closeDeleteModal() {
 async function confirmDeleteOffre() {
     if (!AppState.deletingOffreId) return;
 
-    const res = await apiFetch(`/api/stages/${AppState.deletingOffreId}`, { method: "DELETE" });
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.message || "Erreur lors de la suppression.", true);
-        return;
-    }
+    try {
+        const res = await apiFetch(`/api/stages/${AppState.deletingOffreId}`, { method: "DELETE" });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Erreur lors de la suppression.", true);
+            return;
+        }
 
-    closeDeleteModal();
-    showToast("Offre et candidatures associées supprimées.");
-    await loadAllData();
+        closeDeleteModal();
+        showToast("Offre et candidatures associées supprimées.");
+        await loadAllData();
+    } catch {
+        showToast("Erreur réseau lors de la suppression.", true);
+    }
 }

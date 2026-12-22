@@ -11,13 +11,24 @@ namespace StageConnect.API.Controllers;
 [Route("api/[controller]")]
 public class CandidaturesController : ControllerBase
 {
+    private static readonly string[] StatutsValides =
+        ["Nouvelles", "En revue", "Entretien", "Refusées", "Acceptées"];
+
     private readonly AppDbContext _db;
     private readonly IHubContext<ChatHub> _hub;
-    public CandidaturesController(AppDbContext db, IHubContext<ChatHub> hub) { _db = db; _hub = hub; }
+    private readonly string _cvFolder;
+
+    public CandidaturesController(AppDbContext db, IHubContext<ChatHub> hub, IWebHostEnvironment env)
+    {
+        _db = db;
+        _hub = hub;
+        _cvFolder = Path.Combine(env.ContentRootPath, "Uploads", "cv");
+    }
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CandidatureDto>>> GetCandidatures(
         [FromQuery] int? offreId = null,
+        [FromQuery] int? candidatId = null,
         [FromQuery] string? recruteurEmail = null)
     {
         var query = _db.Candidatures.AsQueryable();
@@ -36,6 +47,9 @@ public class CandidaturesController : ControllerBase
         if (offreId.HasValue)
             query = query.Where(c => c.OffreStageId == offreId.Value);
 
+        if (candidatId.HasValue)
+            query = query.Where(c => c.CandidatId == candidatId.Value);
+
         var items = await query.OrderByDescending(c => c.DateEnvoi).ToListAsync();
         var offres = await _db.OffresStages.ToDictionaryAsync(o => o.Id);
         var candidats = await _db.Candidats.ToDictionaryAsync(c => c.Id);
@@ -53,9 +67,9 @@ public class CandidaturesController : ControllerBase
                 CandidatId = c.CandidatId,
                 CandidatNom = cand?.NomComplet ?? "Candidat",
                 CandidatCvFileName = cand?.CvPdfFileName ?? "Aucun CV importé",
-                CandidatBadges = cand?.BadgesTechniquesCsv
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .ToList() ?? new(),
+                CvDisponible = HasCvFile(c.CandidatId),
+                ScoreMatching = CalculerScoreMatching(offre?.BadgesCsv, cand?.BadgesTechniquesCsv),
+                CandidatBadges = ParseBadges(cand?.BadgesTechniquesCsv),
                 MessageAccompagnement = c.MessageAccompagnement,
                 StatutKanban = c.StatutKanban,
                 CvConsulte = c.CvConsulte,
@@ -67,17 +81,49 @@ public class CandidaturesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CandidatureDto>> Postuler([FromBody] CandidatureDto dto)
     {
+        if (dto == null || dto.CandidatId <= 0)
+            return BadRequest(new { message = "Identifiant candidat invalide. Veuillez vous reconnecter." });
+
+        if (dto.OffreStageId <= 0)
+            return BadRequest(new { message = "Identifiant d'offre invalide." });
+
+        var offre = await _db.OffresStages.FindAsync(dto.OffreStageId);
+        if (offre == null)
+            return NotFound(new { message = "Offre de stage introuvable." });
+
+        var candidat = await _db.Candidats.FindAsync(dto.CandidatId);
+        if (candidat == null)
+            return NotFound(new { message = "Profil candidat introuvable. Veuillez vous reconnecter." });
+
+        var dejaPostule = await _db.Candidatures.AnyAsync(c =>
+            c.OffreStageId == dto.OffreStageId && c.CandidatId == dto.CandidatId);
+
+        if (dejaPostule)
+            return Conflict(new { message = "Vous avez déjà postulé à cette offre." });
+
         var entity = new Candidature
         {
             OffreStageId = dto.OffreStageId,
-            CandidatId = dto.CandidatId == 0 ? 1 : dto.CandidatId,
-            MessageAccompagnement = dto.MessageAccompagnement,
+            CandidatId = dto.CandidatId,
+            MessageAccompagnement = dto.MessageAccompagnement?.Trim() ?? string.Empty,
             StatutKanban = "Nouvelles",
             DateEnvoi = DateTime.UtcNow
         };
         _db.Candidatures.Add(entity);
         await _db.SaveChangesAsync();
+
         dto.Id = entity.Id;
+        dto.OffreTitre = offre.Titre;
+        dto.Entreprise = offre.Entreprise;
+        dto.CandidatNom = candidat.NomComplet;
+        dto.CandidatCvFileName = candidat.CvPdfFileName;
+        dto.CvDisponible = HasCvFile(candidat.Id);
+        dto.ScoreMatching = CalculerScoreMatching(offre.BadgesCsv, candidat.BadgesTechniquesCsv);
+        dto.CandidatBadges = ParseBadges(candidat.BadgesTechniquesCsv);
+        dto.MessageAccompagnement = entity.MessageAccompagnement;
+        dto.StatutKanban = entity.StatutKanban;
+        dto.DateEnvoi = entity.DateEnvoi;
+
         await _hub.Clients.All.SendAsync("NouvelleCandidatureRecue", dto);
         return Ok(dto);
     }
@@ -88,21 +134,48 @@ public class CandidaturesController : ControllerBase
         [FromQuery] string nouveauStatut,
         [FromQuery] bool cvConsulte = true)
     {
+        var statutCanonique = StatutsValides.FirstOrDefault(s =>
+            s.Equals(nouveauStatut?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (statutCanonique == null)
+            return BadRequest(new { message = "Statut Kanban invalide." });
+
+        if (!Request.Headers.TryGetValue("X-Recruteur-Email", out var headerVal) ||
+            string.IsNullOrWhiteSpace(headerVal))
+            return Unauthorized(new { message = "Identité du recruteur requise." });
+
         var cand = await _db.Candidatures.FindAsync(id);
         if (cand == null) return NotFound();
 
-        if (Request.Headers.TryGetValue("X-Recruteur-Email", out var headerVal) &&
-            !string.IsNullOrWhiteSpace(headerVal))
-        {
-            var offre = await _db.OffresStages.FindAsync(cand.OffreStageId);
-            if (offre != null && !offre.RecruteurEmail.Equals(headerVal.ToString().Trim(), StringComparison.OrdinalIgnoreCase))
-                return StatusCode(403, new { message = "Action refusée sur une candidature d'un autre recruteur." });
-        }
+        var offre = await _db.OffresStages.FindAsync(cand.OffreStageId);
+        if (offre == null) return NotFound(new { message = "Offre associée introuvable." });
 
-        cand.StatutKanban = nouveauStatut;
+        if (!offre.RecruteurEmail.Equals(headerVal.ToString().Trim(), StringComparison.OrdinalIgnoreCase))
+            return StatusCode(403, new { message = "Action refusée sur une candidature d'un autre recruteur." });
+
+        cand.StatutKanban = statutCanonique;
         cand.CvConsulte = cvConsulte;
         await _db.SaveChangesAsync();
-        await _hub.Clients.All.SendAsync("StatutCandidatureChange", id, nouveauStatut, cvConsulte);
+        await _hub.Clients.All.SendAsync("StatutCandidatureChange", id, statutCanonique, cvConsulte);
         return NoContent();
+    }
+
+    private bool HasCvFile(int candidatId) =>
+        candidatId > 0 && System.IO.File.Exists(Path.Combine(_cvFolder, $"candidat_{candidatId}.pdf"));
+
+    private static List<string> ParseBadges(string? csv) =>
+        (csv ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static int? CalculerScoreMatching(string? offreBadgesCsv, string? candBadgesCsv)
+    {
+        var requis = ParseBadges(offreBadgesCsv);
+        if (requis.Count == 0) return null;
+
+        var possedes = new HashSet<string>(ParseBadges(candBadgesCsv), StringComparer.OrdinalIgnoreCase);
+        var communs = requis.Count(b => possedes.Contains(b));
+        return (int)Math.Round(communs * 100.0 / requis.Count);
     }
 }
