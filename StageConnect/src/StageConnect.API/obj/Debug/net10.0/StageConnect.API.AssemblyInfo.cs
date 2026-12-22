@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("StageConnect.API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2c3c1147aaf75a60d82a67a716676f085cb51d74")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3c7b03a032e64dd69e435d4c774353da30b09e67")]
 [assembly: System.Reflection.AssemblyProductAttribute("StageConnect.API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("StageConnect.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

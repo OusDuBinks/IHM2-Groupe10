@@ -10,7 +10,7 @@
 
 En cas de difficulté pour lancer le projet localement, vous pouvez consulter la vidéo de démonstration complète ici :
 
-- **Lien YouTube :** `[Insérer le lien de la vidéo YouTube ici]`
+- **Lien YouTube :** ` https://youtu.be/7nGh2njI58M `
 
 ---
 
